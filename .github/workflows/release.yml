@@ -31,6 +31,8 @@ jobs:
     name: Publish GitHub Release
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     permissions:
       contents: write
 
@@ -126,3 +128,34 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "${args[@]}" dist/*.jar
+
+  curseforge:
+    name: Upload CurseForge files
+    needs: release
+    runs-on: ubuntu-latest
+    environment: curseforge
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      VERSION: ${{ needs.release.outputs.version }}
+      CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+      CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
+      CURSEFORGE_MANUAL_RELEASE: 'true'
+    steps:
+      - name: Check out publisher script
+        uses: actions/checkout@v7
+        with:
+          # Manual recovery may publish an older tag; use the workflow commit for tooling.
+          ref: ${{ github.sha }}
+
+      - name: Download tested JARs
+        uses: actions/download-artifact@v7
+        with:
+          pattern: emergingtechnology-*
+          path: dist
+          merge-multiple: true
+
+      - name: Upload CurseForge files
+        run: node tools/publish-curseforge.js

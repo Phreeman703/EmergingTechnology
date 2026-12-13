@@ -86,25 +86,6 @@ node tools/check-locales.js check
 node tools/check-recipes.js
 ```
 
-## Continuous integration
-
-GitHub Actions runs the Forge, NeoForge and Fabric builds as a matrix on every branch push, pull request and manual dispatch. Each job checks the sources and resources, runs its platform GameTest suite and uploads the corresponding JAR and test log.
-
-## Automated GitHub Releases
-
-Pushing a tag named `v<version>` runs the same build/test matrix and then publishes all three tested JARs to GitHub Releases. The tag must exactly match the version in `gradle/production.gradle`; alpha and beta versions are marked as prereleases. Repeated runs upload only missing assets and succeed without changes when all three JARs are already attached.
-
-To repair an interrupted release, open **Actions → GitHub Release → Run workflow** and enter its existing tag. This also runs the full build/test matrix before changing the release.
-
-For the current version:
-
-```bash
-git tag -a v1.3.26 -m "Emerging Technology 1.3.26"
-git push origin v1.3.26
-```
-
-CurseForge publication will be configured separately.
-
 ## Credits
 
 - **MoonManModding** — creator of the original Emerging Technology mod (Minecraft 1.12.2).
