@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_collector_deterministic_cycle",
+  "max_ticks": 60,
+  "padding": 5,
+  "structure": "minecraft:empty"
+}

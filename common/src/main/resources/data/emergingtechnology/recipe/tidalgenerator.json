@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PbP",
+    "rBr",
+    "PMP"
+  ],
+  "key": {
+    "b": "emergingtechnology:turbine",
+    "B": "minecraft:iron_block",
+    "P": "emergingtechnology:plasticsheet",
+    "r": "emergingtechnology:plasticrod",
+    "M": "emergingtechnology:machinecase"
+  },
+  "result": {
+    "id": "emergingtechnology:tidalgenerator",
+    "count": 1
+  }
+}

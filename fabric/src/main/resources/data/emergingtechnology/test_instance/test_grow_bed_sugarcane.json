@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_grow_bed_sugarcane",
+  "max_ticks": 260,
+  "structure": "minecraft:empty"
+}

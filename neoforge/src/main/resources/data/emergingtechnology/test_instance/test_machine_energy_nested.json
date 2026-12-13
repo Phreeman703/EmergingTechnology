@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_machine_energy_nested",
+  "max_ticks": 60,
+  "structure": "minecraft:empty"
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_processor_diffuser_guards",
+  "max_ticks": 80,
+  "structure": "minecraft:empty"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NTN",
+    "IBI",
+    "NMN"
+  ],
+  "key": {
+    "T": "emergingtechnology:turbine",
+    "B": "minecraft:iron_block",
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase",
+    "N": "emergingtechnology:nozzlecomponent"
+  },
+  "result": {
+    "id": "emergingtechnology:diffuser",
+    "count": 1
+  }
+}

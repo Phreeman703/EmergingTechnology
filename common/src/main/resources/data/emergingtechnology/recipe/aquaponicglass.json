@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ppp",
+    "pLp",
+    "ppp"
+  ],
+  "key": {
+    "p": "#emergingtechnology:block_glass",
+    "L": "emergingtechnology:plasticsheet"
+  },
+  "result": {
+    "id": "emergingtechnology:aquaponicglass",
+    "count": 8
+  }
+}

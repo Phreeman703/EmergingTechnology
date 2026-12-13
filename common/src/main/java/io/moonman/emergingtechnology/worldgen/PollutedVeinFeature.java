@@ -1,0 +1,78 @@
+package io.moonman.emergingtechnology.worldgen;
+
+import io.moonman.emergingtechnology.config.MachineConfig;
+
+import com.mojang.serialization.Codec;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+
+/**
+ * Configurable polluted-vein feature: every generation rule — the generate
+ * flags, the biome restriction, the attempts per chunk, the Y range and the
+ * vein size — is read from the loaded machine config at PLACEMENT time (the
+ * original read the same values per chunk), so config changes apply to
+ * newly generated chunks without touching the registered datapack features.
+ * One attempt per chance picks a position in the chunk at a Y in
+ * [minY, maxY) (the original's maxY was exclusive) and grows a vein from it:
+ * a random walk of `size` steps (size rolled in
+ * [minVeinSize, maxVeinSize], inclusive) replacing only the kind's exact
+ * target block, like the original's WorldGenMinable matcher.
+ */
+public class PollutedVeinFeature extends Feature<PollutedVeinConfig> {
+
+    public PollutedVeinFeature(Codec<PollutedVeinConfig> codec) {
+        super(codec);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<PollutedVeinConfig> context) {
+        if (!MachineConfig.worldgenGenerateOverworld()) {
+            return false;
+        }
+        PollutedKind kind = context.config().kind();
+        if (!MachineConfig.worldgenGenerate(kind)) {
+            return false;
+        }
+
+        WorldGenLevel level = context.level();
+        RandomSource random = context.random();
+        BlockPos origin = context.origin();
+
+        int chances = MachineConfig.worldgenChances(kind);
+        int minY = MachineConfig.worldgenMinY(kind);
+        int maxY = MachineConfig.worldgenMaxY(kind);
+        int ySpan = Math.max(0, maxY - minY);
+        int minVein = MachineConfig.worldgenMinVeinSize(kind);
+        int maxVein = MachineConfig.worldgenMaxVeinSize(kind);
+        int veinSpan = Math.max(0, maxVein - minVein);
+        boolean restrictBiome = MachineConfig.worldgenBiomeRestriction(kind);
+        if (restrictBiome && !level.getBiome(origin).is(PollutedWorldgen.HAS_POLLUTED_ORES_TAG)) {
+            return false;
+        }
+
+        boolean placed = false;
+        for (int attempt = 0; attempt < chances; attempt++) {
+            BlockPos pos = new BlockPos(
+                origin.getX() + random.nextInt(16),
+                minY + (ySpan > 0 ? random.nextInt(ySpan) : 0),
+                origin.getZ() + random.nextInt(16));
+
+            int size = minVein + random.nextInt(veinSpan + 1);
+            // A vein walks randomly from its origin and replaces only the
+            // kind's target block wherever the walk touches it.
+            for (int block = 0; block < size; block++) {
+                if (level.getBlockState(pos).is(kind.targetBlock())) {
+                    level.setBlock(pos, kind.pollutedBlock().defaultBlockState(), Block.UPDATE_ALL);
+                    placed = true;
+                }
+                pos = pos.offset(random.nextInt(3) - 1, random.nextInt(3) - 1, random.nextInt(3) - 1);
+            }
+        }
+        return placed;
+    }
+}

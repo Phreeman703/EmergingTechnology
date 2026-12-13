@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="emergingtechnology"
+version="${modVersion}"
+displayName="Emerging Technology"
+authors="MoonManModding (original mod), Phreeman (26.2 port)"
+credits='''Many thanks to the following for their contributions to the mod: Item images by MotorGorilla1 and Bieke | Russian and Ukrainian translations by Smollet777 & TigrKill | Suggestions by DevTimur and the Discord gang | Chinese translations and support by hei_hun'''
+iconFile="logo.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/emerging-technology-hydroponics"
+
+description='''Growing food and power with the technology of tomorrow.
+Unofficial port of Emerging Technology (1.12.2) by MoonManModding to Minecraft 26.2 (NeoForge). Port author: Phreeman.'''
+
+# Plant adapter (beta.114): the required mixin config is declared the FML way
+# (ModFileParser reads [[mixins]] entries; works in dev runs and production).
+[[mixins]]
+config = "emergingtechnology.mixins.json"
+
+[[dependencies.emergingtechnology]]
+modId="neoforge"
+mandatory=true
+versionRange="[26.2.0.93,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.emergingtechnology]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.2,26.3,)"
+ordering="NONE"
+side="BOTH"

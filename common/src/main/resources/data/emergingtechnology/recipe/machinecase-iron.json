@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ppp",
+    "pDp",
+    "ppp"
+  ],
+  "key": {
+    "p": "minecraft:iron_bars",
+  "D": "minecraft:white_dye"
+  },
+  "result": {
+    "id": "emergingtechnology:machinecase",
+    "count": 1
+  }
+}

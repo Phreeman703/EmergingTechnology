@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "emergingtechnology:syntheticpigraw",
+  "result": { "id": "emergingtechnology:syntheticpigcooked", "count": 1 },
+  "experience": 0.2,
+  "cookingtime": 200
+}

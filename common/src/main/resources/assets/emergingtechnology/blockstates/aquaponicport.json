@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"emergingtechnology:block/aquaponicport"},"facing=south":{"model":"emergingtechnology:block/aquaponicport","y":180},"facing=west":{"model":"emergingtechnology:block/aquaponicport","y":270},"facing=east":{"model":"emergingtechnology:block/aquaponicport","y":90}}}

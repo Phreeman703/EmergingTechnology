@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ppp",
+    "I I",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "p": "emergingtechnology:plasticsheet"
+  },
+  "result": {
+    "id": "emergingtechnology:collector",
+    "count": 1
+  }
+}

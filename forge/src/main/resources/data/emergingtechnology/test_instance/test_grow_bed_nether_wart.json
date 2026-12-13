@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_grow_bed_nether_wart",
+  "max_ticks": 480,
+  "structure": "minecraft:empty"
+}

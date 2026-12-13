@@ -1,0 +1,8 @@
+
+{
+  "type": "minecraft:function",
+  "environment": "emergingtechnology:always_day",
+  "function": "emergingtechnology:gametests/test_generator_solar",
+  "max_ticks": 200,
+  "structure": "minecraft:empty"
+}

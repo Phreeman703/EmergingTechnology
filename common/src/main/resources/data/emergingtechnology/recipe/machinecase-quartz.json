@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ppp",
+    "p p",
+    "ppp"
+  ],
+  "key": {
+    "p": "minecraft:quartz"
+  },
+  "result": {
+    "id": "emergingtechnology:machinecase",
+    "count": 1
+  }
+}

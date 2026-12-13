@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"emergingtechnology:block/hydroponic_empty"},"facing=south":{"model":"emergingtechnology:block/hydroponic_empty","y":180},"facing=west":{"model":"emergingtechnology:block/hydroponic_empty","y":270},"facing=east":{"model":"emergingtechnology:block/hydroponic_empty","y":90}}}

@@ -1,0 +1,64 @@
+plugins {
+    id 'dev.architectury.loom-no-remap'
+}
+
+loom {
+    neoForge { }
+    noIntermediateMappings()
+    runs {
+        gameTestServer {
+            environment 'server'
+            forgeTemplate = 'gameTestServer'
+            property 'neoforge.enabledGameTestNamespaces', 'emergingtechnology'
+        }
+    }
+    mods {
+        emergingtechnology {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    neoForge 'net.neoforged:neoforge:26.2.0.93'
+    // compileOnly (not implementation): common classes must reach the runtime
+    // EXACTLY ONCE — embedded into this module's output (the production jar
+    // model). As an implementation/parent-classpath dependency they resolve
+    // through a different loader than the game content loader, which breaks
+    // sub-type verification (java.lang.VerifyError: Bad return type on the
+    // Block supplier lambdas).
+    compileOnly project(':common')
+}
+
+// Dev packaging mirrors the production jar model: the common module content
+// (classes AND resources) is embedded into THIS module's runtime, so the game
+// content loader sees one mod file carrying everything.
+//
+// beta.108 lesson: the previous approach synced into DEDICATED directories
+// registered as extra sourceSets.main.output dirs - but the loom dev runs
+// (mod coordinates) only carry the DEFAULT output dirs, so the embedded copy
+// never reached the game content classloader and the verifier saw common
+// Block subtypes through the parent loader (the documented VerifyError).
+// Copy (not Sync - Sync would wipe the NeoForge classes there) lands the
+// fresh common content in the default output dirs instead; compileJava
+// depends on the copy, so javac never sees a stale shadow of the common jar.
+tasks.register('embedCommonClasses', Copy) {
+    dependsOn project(':common').tasks.named('compileJava')
+    from project(':common').sourceSets.main.output.classesDirs
+    into sourceSets.main.java.classesDirectory
+}
+
+tasks.register('embedCommonResources', Copy) {
+    dependsOn project(':common').tasks.named('processResources')
+    from project(':common').sourceSets.main.output.resourcesDir
+    into sourceSets.main.output.resourcesDir
+}
+
+// The embeds must run before compilation (a fresh copy in the default output
+// dir is byte-identical to the common jar, so javac sees no drift), before
+// jar packaging and before every dev run.
+tasks.matching { it.name in ['compileJava', 'processResources', 'jar', 'runGameTestServer', 'runClient', 'runServer'] }.configureEach {
+    dependsOn 'embedCommonClasses', 'embedCommonResources'
+}

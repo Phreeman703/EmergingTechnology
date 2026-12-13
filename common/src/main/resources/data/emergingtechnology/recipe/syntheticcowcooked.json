@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "emergingtechnology:syntheticcowraw",
+  "result": { "id": "emergingtechnology:syntheticcowcooked", "count": 1 },
+  "experience": 0.2,
+  "cookingtime": 200
+}

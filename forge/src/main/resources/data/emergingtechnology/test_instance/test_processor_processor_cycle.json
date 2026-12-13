@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_processor_processor_cycle",
+  "max_ticks": 150,
+  "structure": "minecraft:empty"
+}

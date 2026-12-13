@@ -1,0 +1,90 @@
+name: Build and test
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: forge
+            game-test-task: :forge:runGameTestServer
+            expected-tests: 82
+          - platform: neoforge
+            game-test-task: :neoforge:runGameTestServer
+            expected-tests: 84
+          - platform: fabric
+            game-test-task: :fabric:runGameTestServer
+            expected-tests: 87
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Verify Gradle wrapper
+        run: |
+          chmod +x gradlew
+          ./gradlew --version
+
+      - name: Build platform
+        run: ./gradlew --no-daemon :common:check ":${{ matrix.platform }}:build"
+
+      - name: Verify packaged license and logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          jars=( "${{ matrix.platform }}"/build/libs/emergingtechnology-"${{ matrix.platform }}"-*.jar )
+          [ "${#jars[@]}" -eq 1 ] && [ -f "${jars[0]}" ]
+          jar tf "${jars[0]}" | grep -Fx 'LICENSE'
+          jar tf "${jars[0]}" | grep -Fx 'logo.png'
+
+      - name: Check sources and resources
+        run: |
+          node tools/fix-fully-qualified-names.js --check
+          node tools/check-locales.js check
+          node tools/check-recipes.js
+
+      - name: Run GameTest
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon "${{ matrix.game-test-task }}" 2>&1 | tee "${{ matrix.platform }}-gametest.log"
+          grep -F "All ${{ matrix.expected-tests }} required tests passed :)" "${{ matrix.platform }}-gametest.log"
+
+      - name: Upload platform JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: emergingtechnology-${{ matrix.platform }}
+          path: ${{ matrix.platform }}/build/libs/emergingtechnology-${{ matrix.platform }}-*.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload GameTest log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gametest-${{ matrix.platform }}-log
+          path: ${{ matrix.platform }}-gametest.log
+          if-no-files-found: error
+          retention-days: 14

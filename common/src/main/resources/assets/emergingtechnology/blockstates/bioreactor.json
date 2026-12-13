@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"emergingtechnology:block/bioreactor"},"facing=south":{"model":"emergingtechnology:block/bioreactor","y":180},"facing=west":{"model":"emergingtechnology:block/bioreactor","y":270},"facing=east":{"model":"emergingtechnology:block/bioreactor","y":90}}}

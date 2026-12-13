@@ -1,0 +1,12 @@
+{
+    "parent": "block/cube",
+	"textures": {
+		"down": "emergingtechnology:block/white",
+		"up": "emergingtechnology:block/blueflat",
+		"north": "emergingtechnology:block/aquaponicbase",
+		"south": "emergingtechnology:block/aquaponicbase",
+		"west": "emergingtechnology:block/aquaponicbase",
+		"east": "emergingtechnology:block/aquaponicbase",
+		"particle": "emergingtechnology:block/aquaponicbase"
+	}
+}

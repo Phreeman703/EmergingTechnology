@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aa"
+  ],
+  "key": {
+    "a": "emergingtechnology:algae"
+  },
+  "result": {
+    "id": "emergingtechnology:algaebarraw",
+    "count": 1
+  }
+}

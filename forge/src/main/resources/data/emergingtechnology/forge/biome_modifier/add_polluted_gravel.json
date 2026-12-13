@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "emergingtechnology:polluted_gravel_placed",
+  "step": "underground_ores"
+}

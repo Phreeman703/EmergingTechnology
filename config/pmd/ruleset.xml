@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<ruleset name="Emerging Technology Mod Rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+
+    <description>Unused-code checks for the production modules (warnings rule pt.5).
+        Advisory: findings are triaged, the build does not fail.
+        Deliberately NOT included: UnusedFormalParameter
+        (noisy: event/game-test handlers keep unused parameters by design).</description>
+
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateMethod">
+        <properties>
+            <property name="ignoredAnnotations" type="List[String]" value="org.spongepowered.asm.mixin.injection.Inject,org.spongepowered.asm.mixin.injection.Redirect,org.spongepowered.asm.mixin.injection.ModifyVariable,net.minecraftforge.eventbus.api.listener.SubscribeEvent,net.neoforged.fml.common.Mod" />
+        </properties>
+    </rule>
+
+    <rule ref="category/java/bestpractices.xml/UnusedLocalVariable"/>
+
+    <rule ref="category/java/errorprone.xml/AvoidDuplicateLiterals"/>
+    <!-- Registration handles (forge RegistryObject / neoforge DeferredHolder)
+         are kept for the DeferredRegister.register side effect and are never
+         dereferenced (content is published through MachineContent). The full
+         measurement found 169 findings, all such handles (84 ForgePlatform +
+         85 NeoForgePlatform), none elsewhere. Suppress by declared type so
+         genuinely dead private fields stay visible. -->
+    <rule ref="category/java/bestpractices.xml/UnusedPrivateField">
+        <properties>
+            <property name="violationSuppressXPath" type="String"
+                value=".[pmd-java:typeIs('net.minecraftforge.registries.RegistryObject') or pmd-java:typeIs('net.neoforged.neoforge.registries.DeferredHolder')]"/>
+        </properties>
+    </rule>
+</ruleset>

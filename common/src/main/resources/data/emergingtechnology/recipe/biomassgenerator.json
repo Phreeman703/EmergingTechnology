@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IBI",
+    "IFI",
+    "IMI"
+  ],
+  "key": {
+    "F": "minecraft:furnace",
+    "B": "minecraft:iron_block",
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase"
+  },
+  "result": {
+    "id": "emergingtechnology:biomassgenerator",
+    "count": 1
+  }
+}

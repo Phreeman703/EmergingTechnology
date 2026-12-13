@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,hasitems=false": { "model": "emergingtechnology:block/collector_empty" },
+    "facing=south,hasitems=false": { "model": "emergingtechnology:block/collector_empty" },
+    "facing=west,hasitems=false": { "model": "emergingtechnology:block/collector_empty" },
+    "facing=east,hasitems=false": { "model": "emergingtechnology:block/collector_empty" },
+    "facing=north,hasitems=true": { "model": "emergingtechnology:block/collector" },
+    "facing=south,hasitems=true": { "model": "emergingtechnology:block/collector" },
+    "facing=west,hasitems=true": { "model": "emergingtechnology:block/collector" },
+    "facing=east,hasitems=true": { "model": "emergingtechnology:block/collector" }
+  }
+}

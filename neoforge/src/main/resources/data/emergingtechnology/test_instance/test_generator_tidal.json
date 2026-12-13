@@ -1,0 +1,9 @@
+
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_generator_tidal",
+  "max_ticks": 150,
+  "padding": 4,
+  "structure": "minecraft:empty"
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PIP",
+    "IRI",
+    "IMI"
+  ],
+  "key": {
+    "P": "emergingtechnology:plasticblock",
+    "R": "emergingtechnology:plasticrod",
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase"
+  },
+  "result": {
+    "id": "emergingtechnology:hydroponic",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RTR",
+    "WIW",
+    "IMI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase",
+    "W": "minecraft:bucket",
+    "T": "emergingtechnology:aquaponicblock",
+    "R": "emergingtechnology:plasticrod"
+  },
+  "result": {
+    "id": "emergingtechnology:aquaponicport",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I",
+    "I",
+    "P"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "emergingtechnology:circuit"
+  },
+  "result": {
+    "id": "emergingtechnology:circuitbasic",
+    "count": 1
+  }
+}

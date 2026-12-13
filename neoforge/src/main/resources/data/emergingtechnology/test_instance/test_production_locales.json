@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_production_locales",
+  "max_ticks": 60,
+  "structure": "minecraft:empty"
+}

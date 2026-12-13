@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "GGG",
+    "SIS"
+  ],
+  "key": {
+    "S": "emergingtechnology:plasticblock",
+    "I": "minecraft:iron_ingot",
+    "G": "#emergingtechnology:block_glass"
+  },
+  "result": {
+    "id": "emergingtechnology:light",
+    "count": 1
+  }
+}

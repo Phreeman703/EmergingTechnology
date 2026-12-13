@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " l ",
+    " c ",
+    " p "
+  ],
+  "key": {
+    "c": "emergingtechnology:nozzlecomponent",
+    "l": "emergingtechnology:nozzlelong",
+    "p": "emergingtechnology:nozzleprecise"
+  },
+  "result": {
+    "id": "emergingtechnology:nozzlesmart",
+    "count": 1
+  }
+}

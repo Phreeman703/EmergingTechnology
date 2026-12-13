@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "emergingtechnology:always_day",
+  "function": "emergingtechnology:gametests/test_aquaponic_fish_out_toggle",
+  "max_ticks": 100,
+  "structure": "minecraft:empty"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P",
+    "P"
+  ],
+  "key": {
+    "P": "emergingtechnology:plasticsheet"
+  },
+  "result": {
+    "id": "emergingtechnology:frame",
+    "count": 2
+  }
+}

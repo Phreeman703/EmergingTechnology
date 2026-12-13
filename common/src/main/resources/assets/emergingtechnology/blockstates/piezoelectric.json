@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"emergingtechnology:block/piezoelectric"},"facing=south":{"model":"emergingtechnology:block/piezoelectric","y":180},"facing=west":{"model":"emergingtechnology:block/piezoelectric","y":270},"facing=east":{"model":"emergingtechnology:block/piezoelectric","y":90}}}

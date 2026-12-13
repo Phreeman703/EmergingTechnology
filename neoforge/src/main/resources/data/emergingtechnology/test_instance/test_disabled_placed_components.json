@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_disabled_placed_components",
+  "max_ticks": 60,
+  "padding": 24,
+  "structure": "minecraft:empty"
+}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"emergingtechnology:block/frame"},"facing=south":{"model":"emergingtechnology:block/frame","y":180},"facing=west":{"model":"emergingtechnology:block/frame","y":270},"facing=east":{"model":"emergingtechnology:block/frame","y":90}}}

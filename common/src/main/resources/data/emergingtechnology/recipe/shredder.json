@@ -1,0 +1,17 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+      "BBB",
+      "III",
+      "IMI"
+    ],
+    "key": {
+      "I": "minecraft:iron_ingot",
+      "M": "emergingtechnology:machinecase",
+      "B": "minecraft:iron_bars"
+    },
+    "result": {
+      "id": "emergingtechnology:shredder",
+      "count": 1
+    }
+  }

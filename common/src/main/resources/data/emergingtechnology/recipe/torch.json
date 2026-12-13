@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P",
+    "G",
+    "I"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "emergingtechnology:plasticblock",
+    "G": "#emergingtechnology:block_glass"
+  },
+  "result": {
+    "id": "emergingtechnology:torch",
+    "count": 4
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_worldgen_config_rules",
+  "max_ticks": 120,
+  "padding": 8,
+  "structure": "minecraft:empty"
+}

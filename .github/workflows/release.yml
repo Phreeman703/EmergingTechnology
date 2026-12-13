@@ -1,0 +1,96 @@
+name: GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and test
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Download tested JARs
+        uses: actions/download-artifact@v7
+        with:
+          pattern: emergingtechnology-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify release version and artifacts
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node <<'JS'
+          const fs = require('fs');
+
+          const gradle = fs.readFileSync('gradle/production.gradle', 'utf8');
+          const match = gradle.match(/^\s*version\s*=\s*'([^']+)'/m);
+          if (!match) throw new Error('Production version not found');
+          const version = match[1];
+          const tag = process.env.RELEASE_TAG;
+          if (tag !== `v${version}`) {
+            throw new Error(`Tag ${tag} does not match production version ${version}`);
+          }
+
+          const expected = ['forge', 'neoforge', 'fabric']
+            .map(platform => `emergingtechnology-${platform}-${version}.jar`)
+            .sort();
+          const actual = fs.readdirSync('dist')
+            .filter(file => file.endsWith('.jar'))
+            .sort();
+          if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+            throw new Error(`Release JAR mismatch: expected ${expected.join(', ')}, got ${actual.join(', ')}`);
+          }
+
+          const prerelease = /-(?:alpha|beta)(?:[.-]|$)/.test(version);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\nprerelease=${prerelease}\n`);
+          JS
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.release.outputs.version }}
+          PRERELEASE: ${{ steps.release.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; refusing to upload duplicate assets"
+            exit 1
+          fi
+
+          args=(
+            "$RELEASE_TAG"
+            --verify-tag
+            --repo "$GITHUB_REPOSITORY"
+            --title "Emerging Technology $VERSION"
+            --generate-notes
+          )
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${args[@]}" dist/*.jar

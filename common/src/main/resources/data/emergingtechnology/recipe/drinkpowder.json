@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "as"
+  ],
+  "key": {
+    "a": "emergingtechnology:algae",
+    "s": "minecraft:sugar"
+  },
+  "result": {
+    "id": "emergingtechnology:drinkpowder",
+    "count": 1
+  }
+}

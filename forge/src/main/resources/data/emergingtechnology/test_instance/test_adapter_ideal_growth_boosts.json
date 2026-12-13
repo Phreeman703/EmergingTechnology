@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_adapter_ideal_growth_boosts",
+  "max_ticks": 20,
+  "structure": "minecraft:empty"
+}

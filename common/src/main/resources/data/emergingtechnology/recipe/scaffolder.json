@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IGI",
+    "OGO",
+    "IMI"
+  ],
+  "key": {
+    "G": "#emergingtechnology:block_glass",
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "emergingtechnology:scaffolder",
+    "count": 1
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_processor_optimiser_boost",
+  "max_ticks": 150,
+  "structure": "minecraft:empty",
+  "padding": 16
+}

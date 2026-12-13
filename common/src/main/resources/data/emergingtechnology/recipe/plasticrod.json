@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "p",
+    "p"
+  ],
+  "key": {
+    "p": "emergingtechnology:plasticblock"
+  },
+  "result": {
+    "id": "emergingtechnology:plasticrod",
+    "count": 4
+  }
+}

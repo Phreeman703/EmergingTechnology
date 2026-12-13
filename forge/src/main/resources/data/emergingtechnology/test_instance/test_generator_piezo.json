@@ -1,0 +1,8 @@
+
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_generator_piezo",
+  "max_ticks": 100,
+  "structure": "minecraft:empty"
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "emergingtechnology:always_day",
+  "function": "emergingtechnology:gametests/test_aquaponic_port_cleared_on_break",
+  "max_ticks": 200,
+  "padding": 10,
+  "structure": "minecraft:empty"
+}

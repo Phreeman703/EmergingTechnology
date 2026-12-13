@@ -1,0 +1,7 @@
+﻿{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_machine_save_load",
+  "max_ticks": 200,
+  "structure": "minecraft:empty"
+}

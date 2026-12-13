@@ -1,0 +1,55 @@
+# === Build outputs ===
+build/
+out/
+
+# === Gradle caches ===
+# Everything ForgeGradle 7 / Minecraft Mavenizer downloads and generates lives
+# here (decompiled sources, patched jars, extracted sources) — hundreds of MB.
+.gradle/
+
+# === Dev runtime data (runClient / runServer / runGameTestServer) ===
+run/
+run-data/
+logs/
+crash-reports/
+eula.txt
+usercache.json
+usernamecache.json
+options.txt
+debug.log
+latest.log
+
+# === IDEs ===
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+*.launch
+
+# === Java ===
+*.class
+*.ctxt
+.mtj.tmp/
+hs_err_pid*
+replay_pid*
+
+# === Archives and packages ===
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+# Exception: the Gradle wrapper jar MUST be committed so the project builds anywhere
+!gradle/wrapper/gradle-wrapper.jar
+
+# === OS junk ===
+Thumbs.db
+Desktop.ini
+.DS_Store

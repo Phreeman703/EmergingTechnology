@@ -1,0 +1,30 @@
+plugins {
+    id 'dev.architectury.loom-no-remap'
+}
+
+loom {
+    noIntermediateMappings()
+    runs {
+        gameTestServer {
+            server()
+            name 'GameTest Server'
+            // fabric-api runs the registered gametests headless when this
+            // system property is present and stops the server afterwards.
+            vmArg '-Dfabric-api.gametest'
+        }
+    }
+    mods {
+        emergingtechnology {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.161.0+26.2'
+    implementation 'teamreborn:energy:5.0.0'
+    implementation project(':common')
+}

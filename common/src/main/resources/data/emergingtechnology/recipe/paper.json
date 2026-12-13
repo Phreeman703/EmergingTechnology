@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P"
+  ],
+  "key": {
+    "P": "emergingtechnology:paperpulp"
+  },
+  "result": {
+    "id": "minecraft:paper",
+    "count": 1
+  }
+}

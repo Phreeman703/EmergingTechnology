@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_machine_supplier_post_construct",
+  "max_ticks": 20,
+  "structure": "minecraft:empty"
+}

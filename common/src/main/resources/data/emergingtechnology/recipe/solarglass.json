@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "LGL",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "#emergingtechnology:block_glass",
+    "L": "minecraft:blue_dye"
+  },
+  "result": {
+    "id": "emergingtechnology:solarglass",
+    "count": 1
+  }
+}

@@ -1,0 +1,8 @@
+﻿{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_machine_injector_nutrient_push_consumer",
+  "max_ticks": 400,
+  "structure": "minecraft:empty"
+}
+

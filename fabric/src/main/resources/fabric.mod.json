@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "emergingtechnology",
+  "version": "${modVersion}",
+  "name": "Emerging Technology",
+  "description": "Growing food and power with the technology of tomorrow.\nUnofficial port of Emerging Technology (1.12.2) by MoonManModding to Minecraft 26.2. Port author: Phreeman.",
+  "authors": ["MoonManModding (original mod)", "Phreeman (26.2 port)"],
+  "contributors": [
+    "MotorGorilla1 — item images (original mod)",
+    "Bieke — item images (original mod)",
+    "Smollet777 — Russian and Ukrainian translations (original mod)",
+    "TigrKill — Russian and Ukrainian translations (original mod)",
+    "DevTimur — suggestions (original mod)",
+    "hei_hun — Chinese translations and support (original mod)",
+    "Emerging Technology Discord community — suggestions (original mod)"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabric"],
+    "client": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabricClient"]
+  },
+  "mixins": [
+    "emergingtechnology.mixins.json"
+  ],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/emerging-technology-hydroponics"
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*",
+    "team_reborn_energy": ">=5.0.0"
+  }
+}

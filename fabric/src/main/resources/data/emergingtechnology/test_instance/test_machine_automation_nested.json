@@ -1,0 +1,8 @@
+
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_machine_automation_nested",
+  "max_ticks": 150,
+  "structure": "minecraft:empty"
+}

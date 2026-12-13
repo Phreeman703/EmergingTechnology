@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ITI",
+    "W W",
+    "IMI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase",
+    "W": "minecraft:water_bucket",
+    "T": "minecraft:iron_trapdoor"
+  },
+  "result": {
+    "id": "emergingtechnology:filler",
+    "count": 1
+  }
+}

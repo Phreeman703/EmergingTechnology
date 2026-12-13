@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_machinecase": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": ["emergingtechnology:machinecase"] }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    ["has_machinecase"]
+  ],
+  "rewards": {
+    "recipes": [
+      "emergingtechnology:algaebioreactor",
+      "emergingtechnology:aquaponicport",
+      "emergingtechnology:battery",
+      "emergingtechnology:biomassgenerator",
+      "emergingtechnology:bioreactor",
+      "emergingtechnology:cooker",
+      "emergingtechnology:diffuser",
+      "emergingtechnology:fabricator",
+      "emergingtechnology:filler",
+      "emergingtechnology:harvester",
+      "emergingtechnology:hydroponic",
+      "emergingtechnology:injector",
+      "emergingtechnology:machinecase-iron",
+      "emergingtechnology:machinecase-quartz",
+      "emergingtechnology:machinecase-stick",
+      "emergingtechnology:optimiser",
+      "emergingtechnology:processor",
+      "emergingtechnology:scaffolder",
+      "emergingtechnology:scrubber",
+      "emergingtechnology:shredder",
+      "emergingtechnology:speaker",
+      "emergingtechnology:tidalgenerator",
+      "emergingtechnology:wind"
+    ]
+  }
+}

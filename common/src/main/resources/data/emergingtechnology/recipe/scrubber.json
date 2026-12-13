@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PbP",
+    "rBr",
+    "WMW"
+  ],
+  "key": {
+    "b": "emergingtechnology:turbine",
+    "B": "minecraft:iron_block",
+    "P": "minecraft:iron_bars",
+    "r": "emergingtechnology:plasticrod",
+    "M": "emergingtechnology:machinecase",
+    "W": "#minecraft:wool"
+  },
+  "result": {
+    "id": "emergingtechnology:scrubber",
+    "count": 1
+  }
+}

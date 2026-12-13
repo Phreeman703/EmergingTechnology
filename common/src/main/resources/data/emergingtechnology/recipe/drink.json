@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "p",
+    "b"
+  ],
+  "key": {
+    "p": "emergingtechnology:drinkpowder",
+    "b": "emergingtechnology:plasticbottle"
+  },
+  "result": {
+    "id": "emergingtechnology:drink",
+    "count": 1
+  }
+}

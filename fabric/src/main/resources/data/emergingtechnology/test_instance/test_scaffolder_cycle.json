@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_scaffolder_cycle",
+  "max_ticks": 300,
+  "structure": "minecraft:empty"
+}

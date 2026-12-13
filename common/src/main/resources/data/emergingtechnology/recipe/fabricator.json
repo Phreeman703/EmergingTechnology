@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "rrr",
+    "gDg",
+    "IMI"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "M": "emergingtechnology:machinecase",
+    "r": "emergingtechnology:plasticrod",
+    "g": "#emergingtechnology:block_glass",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "emergingtechnology:fabricator",
+    "count": 1
+  }
+}

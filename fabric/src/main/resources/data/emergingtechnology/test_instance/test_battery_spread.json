@@ -1,0 +1,8 @@
+
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_battery_spread",
+  "max_ticks": 150,
+  "structure": "minecraft:empty"
+}

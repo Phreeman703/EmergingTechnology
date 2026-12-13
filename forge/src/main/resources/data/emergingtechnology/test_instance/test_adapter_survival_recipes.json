@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_adapter_survival_recipes",
+  "max_ticks": 20,
+  "structure": "minecraft:empty"
+}

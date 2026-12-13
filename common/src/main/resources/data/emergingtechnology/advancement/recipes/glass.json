@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_glass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "#emergingtechnology:block_glass" }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    ["has_glass"]
+  ],
+  "rewards": {
+    "recipes": [
+      "emergingtechnology:algaebioreactor",
+      "emergingtechnology:aquaponicglass",
+      "emergingtechnology:bluebulb",
+      "emergingtechnology:cooker",
+      "emergingtechnology:emptysyringe",
+      "emergingtechnology:fabricator",
+      "emergingtechnology:greenbulb",
+      "emergingtechnology:light",
+      "emergingtechnology:purplebulb",
+      "emergingtechnology:redbulb",
+      "emergingtechnology:scaffolder",
+      "emergingtechnology:solar",
+      "emergingtechnology:solarglass",
+      "emergingtechnology:torch"
+    ]
+  }
+}

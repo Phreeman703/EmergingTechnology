@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.moonman.emergingtechnology.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockBehaviourRandomTickInvoker",
+    "CactusBlockMixin",
+    "SugarCaneBlockMixin",
+    "VegetationBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

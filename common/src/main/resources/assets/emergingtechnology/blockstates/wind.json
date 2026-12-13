@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=up,turbine=0":      { "model": "emergingtechnology:block/windframe" },
+    "facing=up,turbine=1":      { "model": "emergingtechnology:block/windframe" },
+    "facing=up,turbine=2":      { "model": "emergingtechnology:block/windframe" },
+    "facing=down,turbine=0":    { "model": "emergingtechnology:block/windframe", "x": 180 },
+    "facing=down,turbine=1":    { "model": "emergingtechnology:block/windframe", "x": 180 },
+    "facing=down,turbine=2":    { "model": "emergingtechnology:block/windframe", "x": 180 },
+    "facing=north,turbine=0":   { "model": "emergingtechnology:block/windframe", "x": 90 },
+    "facing=north,turbine=1":   { "model": "emergingtechnology:block/windframe", "x": 90 },
+    "facing=north,turbine=2":   { "model": "emergingtechnology:block/windframe", "x": 90 },
+    "facing=south,turbine=0":   { "model": "emergingtechnology:block/windframe", "x": 270 },
+    "facing=south,turbine=1":   { "model": "emergingtechnology:block/windframe", "x": 270 },
+    "facing=south,turbine=2":   { "model": "emergingtechnology:block/windframe", "x": 270 },
+    "facing=east,turbine=0":    { "model": "emergingtechnology:block/windframe", "x": 90, "y": 90 },
+    "facing=east,turbine=1":    { "model": "emergingtechnology:block/windframe", "x": 90, "y": 90 },
+    "facing=east,turbine=2":    { "model": "emergingtechnology:block/windframe", "x": 90, "y": 90 },
+    "facing=west,turbine=0":    { "model": "emergingtechnology:block/windframe", "x": 90, "y": 270 },
+    "facing=west,turbine=1":    { "model": "emergingtechnology:block/windframe", "x": 90, "y": 270 },
+    "facing=west,turbine=2":    { "model": "emergingtechnology:block/windframe", "x": 90, "y": 270 }
+  }
+}

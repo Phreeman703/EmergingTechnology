@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_smelting_input": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "emergingtechnology:plasticblock",
+              "emergingtechnology:shreddedplant",
+              "emergingtechnology:shreddedstarch",
+              "emergingtechnology:algae",
+              "emergingtechnology:syntheticchickenraw",
+              "emergingtechnology:syntheticcowraw",
+              "emergingtechnology:syntheticpigraw",
+              "emergingtechnology:algaebarraw"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    ["has_smelting_input"]
+  ],
+  "rewards": {
+    "recipes": [
+      "emergingtechnology:algaebarcooked",
+      "emergingtechnology:biomass_from_algae",
+      "emergingtechnology:biomass_from_shreddedplant",
+      "emergingtechnology:biomass_from_shreddedstarch",
+      "emergingtechnology:filament",
+      "emergingtechnology:syntheticchickencooked",
+      "emergingtechnology:syntheticcowcooked",
+      "emergingtechnology:syntheticpigcooked"
+    ]
+  }
+}

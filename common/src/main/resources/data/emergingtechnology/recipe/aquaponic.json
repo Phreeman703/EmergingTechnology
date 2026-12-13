@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ITI",
+    "WPW",
+    "IMI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "M": "minecraft:iron_block",
+    "W": "emergingtechnology:circuit",
+    "P": "emergingtechnology:aquaponicport",
+    "T": "emergingtechnology:aquaponicblock"
+  },
+  "result": {
+    "id": "emergingtechnology:aquaponic",
+    "count": 1
+  }
+}

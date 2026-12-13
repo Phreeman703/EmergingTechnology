@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_adapter_fluid",
+  "max_ticks": 100,
+  "structure": "minecraft:empty"
+}

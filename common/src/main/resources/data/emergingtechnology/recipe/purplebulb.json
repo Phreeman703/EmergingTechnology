@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "pIp",
+    "gBg",
+    "pIp"
+  ],
+  "key": {
+    "I": "minecraft:gold_ingot",
+    "p": "emergingtechnology:plasticsheet",
+    "g": "#emergingtechnology:block_glass",
+    "B": "minecraft:diamond"
+  },
+  "result": {
+    "id": "emergingtechnology:purplebulb",
+    "count": 1
+  }
+}

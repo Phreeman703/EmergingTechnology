@@ -1,0 +1,18 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+      "III",
+      "OPO",
+      "IMI"
+    ],
+    "key": {
+      "P": "minecraft:iron_block",
+      "I": "minecraft:iron_ingot",
+      "M": "emergingtechnology:machinecase",
+      "O": "minecraft:obsidian"
+    },
+    "result": {
+      "id": "emergingtechnology:bioreactor",
+      "count": 1
+    }
+  }

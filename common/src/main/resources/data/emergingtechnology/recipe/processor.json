@@ -1,0 +1,18 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+      "IBI",
+      "IPI",
+      "IMI"
+    ],
+    "key": {
+      "P": "minecraft:iron_block",
+      "I": "minecraft:iron_ingot",
+      "M": "emergingtechnology:machinecase",
+      "B": "minecraft:iron_bars"
+    },
+    "result": {
+      "id": "emergingtechnology:processor",
+      "count": 1
+    }
+  }

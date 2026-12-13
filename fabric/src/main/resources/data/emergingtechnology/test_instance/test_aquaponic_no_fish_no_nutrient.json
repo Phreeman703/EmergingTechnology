@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_aquaponic_no_fish_no_nutrient",
+  "max_ticks": 60,
+  "structure": "minecraft:empty"
+}

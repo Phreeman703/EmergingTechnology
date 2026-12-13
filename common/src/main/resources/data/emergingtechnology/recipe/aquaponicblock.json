@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ppp",
+    "pLp",
+    "ppp"
+  ],
+  "key": {
+    "p": "emergingtechnology:plasticblock",
+    "L": "minecraft:blue_dye"
+  },
+  "result": {
+    "id": "emergingtechnology:aquaponicblock",
+    "count": 8
+  }
+}

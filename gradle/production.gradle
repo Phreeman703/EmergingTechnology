@@ -1,0 +1,197 @@
+// Shared configuration for the production modules:
+// common, forge, neoforge and fabric. One version for all production JARs.
+
+subprojects {
+    apply plugin: 'java'
+
+    // Repositories must be declared BEFORE the Loom plugin is applied:
+    // Loom captures the project repositories at apply time, and mod
+    // dependencies (fabric-api, TeamReborn Energy) resolve from them.
+    repositories {
+        maven { name = 'Architectury'; url = uri('https://maven.architectury.dev/') }
+        maven { name = 'NeoForged'; url = uri('https://maven.neoforged.net/releases/') }
+        maven { name = 'Fabric'; url = uri('https://maven.fabricmc.net/') }
+        mavenCentral()
+    }
+
+    apply plugin: 'dev.architectury.loom-no-remap'
+
+    // Compiler warnings follow the porting warnings rule: -Xlint:all minus
+    // processing/serial/classfile. Whitelisted categories are fixed on sight
+    // (unchecked/rawtypes scoped out with justifications, redundant casts
+    // removed, deprecations with replacements migrated); the rest are triaged
+    // and awaiting vanilla replacements or user decisions (this-escape,
+    // appendHoverText, Ingredient.items).
+    version = '1.3.26'
+    group = 'io.moonman.emergingtechnology'
+
+    def modVersion = version
+
+    java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+    // Spotless (unused imports + import order + whitespace) and PMD (unused
+    // private members, advisory mode) — the two tools behind point 5 of the
+    // warnings rule. These plugins apply to the production modules only.
+    // Offline escape hatch: -PetNoCodeTools skips both tools (they download
+    // GJF/PMD from mavenCentral on first run — air-gapped shells cannot).
+    if (!project.hasProperty('etNoCodeTools')) {
+        apply plugin: 'com.diffplug.spotless'
+        spotless {
+            lineEndings = 'UNIX'
+            java {
+                target 'src/main/java/**/*.java'
+                // Whitelisted fix (warnings rule pt.5): unused imports are removed
+                // on every spotlessApply.
+                removeUnusedImports()
+                // One-time normalization (user-approved): first-segment roots in
+                // this order; everything unknown lands in the '' bucket at the end.
+                importOrder('io.moonman', 'java', 'javax', 'com.mojang', 'net.minecraft',
+                            'net.minecraftforge', 'net.neoforged', 'net.fabricmc',
+                            'dev.architectury', 'org.spongepowered', 'org.jspecify',
+                            'team.reborn', '')
+                trimTrailingWhitespace()
+                endWithNewline()
+            }
+        }
+
+        apply plugin: 'pmd'
+        pmd {
+            // Pinned: the Gradle-bundled default may drift across Gradle upgrades.
+            toolVersion = '7.13.0'
+            // Advisory: the report is triaged per the warnings rule, the build
+            // does not fail on findings.
+            consoleOutput = true
+            ignoreFailures = true
+            ruleSets = []
+            ruleSetFiles = files(rootProject.file('config/pmd/ruleset.xml'))
+        }
+
+        // Advisory mode (ignoreFailures) suppresses analysis ERRORS along with
+        // findings: a malformed ruleset property would keep the build green
+        // while PMD skips files. This guard fails the build when the report
+        // carries <error> entries, so a broken ruleset is never a silent one.
+        tasks.named('pmdMain') {
+            finalizedBy 'verifyPmdReport'
+        }
+        tasks.register('verifyPmdReport') {
+            def report = layout.buildDirectory.file('reports/pmd/main.xml')
+            inputs.file(report)
+            doLast {
+                def reportFile = report.get().asFile
+                if (reportFile.exists() && reportFile.getText('UTF-8').contains('<error')) {
+                    throw new GradleException(
+                        "PMD analysis errors in ${project.name}: ruleset/config problem (see ${reportFile}), not a finding")
+                }
+            }
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        // Detailed compiler warnings (the porting rule "warnings": whitelisted
+        // categories are fixed, the rest are triaged with the user). -processing
+        // is noise from the annotation processors themselves.
+        options.compilerArgs += ['-Xlint:all', '-Xlint:-processing', '-Xlint:-serial', '-Xlint:-classfile']
+    }
+
+    tasks.named('processResources') {
+        // Without this input the task is skipped on incremental builds after a
+        // version bump, leaving the old ${modVersion} expansion in metadata files
+        inputs.property('modVersion', modVersion)
+        filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+            // beta.108 review fix (blocker): Groovy expand runs the file through
+            // SimpleTemplateEngine, which treats backslashes as escapes — the
+            // `\n` inside the fabric.mod.json description became a RAW newline
+            // inside the JSON string, producing an invalid manifest the Fabric
+            // Loader cannot parse. Substitute ONLY the version token, line by
+            // line, without running a template engine over the file.
+            filter { line -> line.replace('${modVersion}', modVersion.toString()) }
+        }
+    }
+
+    // beta.108 review: validate the metadata that actually lands in the JAR —
+    // dev GameTests never read the packaged manifest. The packaged files must
+    // equal the sources with ONLY the version token substituted, and the
+    // fabric.mod.json must parse as JSON carrying the project version.
+    // Skipped for :common (no mod metadata), and the jar provider plus the
+    // source files are captured at configuration time (configuration cache
+    // forbids project.file() inside doLast).
+    if (project.name != 'common') {
+        def jarTask = tasks.named('jar')
+        def metadataSources = [
+            'META-INF/mods.toml'          : 'src/main/resources/META-INF/mods.toml',
+            'META-INF/neoforge.mods.toml' : 'src/main/resources/META-INF/neoforge.mods.toml',
+            'fabric.mod.json'             : 'src/main/resources/fabric.mod.json',
+        ].collectEntries { name, path -> [name, project.file(path)] }
+        tasks.register('validateJarMetadata') {
+            dependsOn jarTask
+            def archive = jarTask.get().archiveFile
+            inputs.files(metadataSources.values())
+            doLast {
+                def jarFile = archive.get().asFile
+                def failures = []
+                new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+                    metadataSources.each { name, source ->
+                        def zipEntry = zip.getEntry(name)
+                        if (source.exists()) {
+                            if (zipEntry == null) {
+                                // beta.108 review (3): a manifest that vanished
+                                // from the jar must FAIL the build, not
+                                // silently skip validation (false-green guard).
+                                failures << "${name}: source exists but the entry is missing from the jar"
+                            } else {
+                                def expected = source.getText('UTF-8').replace('${modVersion}', modVersion.toString())
+                                def actual = new String(zip.getInputStream(zipEntry).bytes, java.nio.charset.StandardCharsets.UTF_8)
+                                if (actual != expected) {
+                                    failures << "${name}: packaged content differs from the source beyond the version substitution"
+                                }
+                            }
+                        }
+                    }
+                    def fabricEntry = zip.getEntry('fabric.mod.json')
+                    if (fabricEntry != null) {
+                        def text = new String(zip.getInputStream(fabricEntry).bytes, java.nio.charset.StandardCharsets.UTF_8)
+                        def parsed = new groovy.json.JsonSlurper().parseText(text)
+                        if (parsed.version != modVersion.toString()) {
+                            failures << "fabric.mod.json: version mismatch (${parsed.version})"
+                        }
+                        // NOTE: a parsed-description newline check is meaningless
+                        // here — JsonSlurper decodes the legitimate `\n` escape.
+                        // The byte-identical source invariant above guards the
+                        // manifest against any template-engine corruption.
+                    }
+                }
+                if (failures) {
+                    throw new GradleException("Jar metadata validation failed for ${project.name}:\n  " + failures.join('\n  '))
+                }
+            }
+        }
+        tasks.named('check') {
+            dependsOn 'validateJarMetadata'
+        }
+    }
+
+    tasks.named('jar', Jar).configure {
+        archiveBaseName = "emergingtechnology-${project.name}"
+        // The Forge loader reads the common mixin config from this jar
+        // manifest attribute (FML 26.2 has no mods.toml [[mixins]] parser;
+        // NeoForge/Fabric keep their own metadata wiring).
+        if (project.name == 'forge') {
+            manifest {
+                attributes 'MixinConfigs': 'emergingtechnology.mixins.json'
+            }
+        }
+        from(rootDir) {
+            include 'LICENSE', 'logo.png'
+        }
+
+        // Platform jars embed the common module content; LICENSE and logo come
+        // from the repository root once, so they are excluded from the embed.
+        if (project.name != 'common') {
+            dependsOn project(':common').tasks.named('jar')
+            from(zipTree(project(':common').jar.archiveFile)) {
+                exclude 'LICENSE', 'logo.png'
+            }
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+    }
+}

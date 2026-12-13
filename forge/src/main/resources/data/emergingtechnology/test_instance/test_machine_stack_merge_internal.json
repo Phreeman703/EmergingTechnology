@@ -1,0 +1,8 @@
+
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "emergingtechnology:gametests/test_machine_stack_merge_internal",
+  "max_ticks": 100,
+  "structure": "minecraft:empty"
+}

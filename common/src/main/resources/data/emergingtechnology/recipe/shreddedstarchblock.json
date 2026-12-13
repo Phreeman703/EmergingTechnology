@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PP",
+    "PP"
+  ],
+  "key": {
+    "P": "emergingtechnology:shreddedstarch"
+  },
+  "result": {
+    "id": "emergingtechnology:shreddedstarchblock",
+    "count": 1
+  }
+}

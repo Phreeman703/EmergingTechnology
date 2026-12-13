@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "emergingtechnology:algae",
+  "result": { "id": "emergingtechnology:biomass", "count": 1 },
+  "experience": 0.1,
+  "cookingtime": 200
+}

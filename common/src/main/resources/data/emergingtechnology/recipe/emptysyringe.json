@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  R",
+    " G ",
+    "P  "
+  ],
+  "key": {
+    "G": "#emergingtechnology:block_glass",
+    "P": "emergingtechnology:plasticblock",
+    "R": "emergingtechnology:plasticrod"
+  },
+  "result": {
+    "id": "emergingtechnology:emptysyringe",
+    "count": 3
+  }
+}

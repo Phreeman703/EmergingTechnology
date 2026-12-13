@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"emergingtechnology:block/scaffolder"},"facing=south":{"model":"emergingtechnology:block/scaffolder","y":180},"facing=west":{"model":"emergingtechnology:block/scaffolder","y":270},"facing=east":{"model":"emergingtechnology:block/scaffolder","y":90}}}

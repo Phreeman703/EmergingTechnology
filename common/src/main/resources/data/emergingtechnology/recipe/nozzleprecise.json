@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RpR"
+  ],
+  "key": {
+    "p": "emergingtechnology:nozzlecomponent",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "emergingtechnology:nozzleprecise",
+    "count": 1
+  }
+}

@@ -1,0 +1,55 @@
+plugins {
+    id 'dev.architectury.loom-no-remap'
+}
+
+loom {
+    noIntermediateMappings()
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    // Plant adapter mixins: compile-only against the Mixin API (transitively
+    // provided by the fabric-loader artifact; the annotation API is identical
+    // to the runtime mixin shipped by Forge/NeoForge). No loader imports in
+    // common sources — checkCommonImports stays green.
+    compileOnly 'net.fabricmc:fabric-loader:0.20.1'
+}
+
+// The common module must stay platform-independent: it compiles against
+// vanilla Minecraft only and must not reference any loader or library API.
+def forbiddenImports = [
+    'net.minecraftforge',
+    'net.neoforged',
+    'net.fabricmc',
+    'dev.architectury',
+    'team.reborn'
+]
+
+// Captured at configuration time so the task stays configuration-cache safe.
+def commonSources = fileTree('src/main/java') {
+    include '**/*.java'
+}
+
+tasks.register('checkCommonImports') {
+    group = 'verification'
+    description = 'Fails when common sources import loader or library packages.'
+    inputs.files(commonSources)
+    doLast {
+        def violations = []
+        commonSources.each { file ->
+            def text = file.getText('UTF-8')
+            forbiddenImports.each { packageName ->
+                if (text.contains(packageName)) {
+                    violations << "${file.name}: ${packageName}"
+                }
+            }
+        }
+        if (!violations.isEmpty()) {
+            throw new GradleException('Forbidden imports in common module:\n' + violations.join('\n'))
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('checkCommonImports')
+}

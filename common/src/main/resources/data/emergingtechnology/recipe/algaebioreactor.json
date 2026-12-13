@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IbI",
+    "GBG",
+    "GMG"
+  ],
+  "key": {
+    "b": "emergingtechnology:greenbulb",
+    "B": "minecraft:iron_block",
+    "I": "minecraft:iron_ingot",
+    "M": "emergingtechnology:machinecase",
+    "G": "#emergingtechnology:block_glass"
+  },
+  "result": {
+    "id": "emergingtechnology:algaebioreactor",
+    "count": 1
+  }
+}

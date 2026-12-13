@@ -1,0 +1,51 @@
+plugins {
+    id 'dev.architectury.loom-no-remap'
+}
+
+loom {
+    forge {
+        // Dev runs apply the common mixin config through the Loom forge
+        // extension (config NAME; resolved inside the mod files). Production
+        // uses the MixinConfigs jar manifest attribute — see
+        // gradle/production.gradle; FML 26.2 does NOT parse the mods.toml
+        // [[mixins]] entry, the beta.114 wiring note was wrong.
+        mixinConfigs = ['emergingtechnology.mixins.json']
+    }
+    noIntermediateMappings()
+    runs {
+        gameTestServer {
+            runtimeEnvironment = 'gametestserver'
+            mainClass = 'net.minecraftforge.bootstrap.ForgeBootstrap'
+            forgeTemplate = 'gameTestServer'
+            property 'forge.enabledGameTestNamespaces', 'emergingtechnology'
+        }
+    }
+    mods {
+        emergingtechnology {
+            sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    forge 'net.minecraftforge:forge:26.2-65.1.6'
+    implementation project(':common')
+}
+
+// The common mixin config must sit inside THIS module's output: FML resolves
+// the mods.toml [[mixins]] entry against the mod file root, and a config
+// living only in the common module's resources never loads (the Forge dev
+// runs silently skipped every common mixin — the plant-adapter survival
+// overrides included). Copied (not synced) after common processResources.
+tasks.register('embedCommonMixinConfig', Copy) {
+    dependsOn project(':common').tasks.named('processResources')
+    from project(':common').sourceSets.main.output.resourcesDir
+    include 'emergingtechnology.mixins.json'
+    into sourceSets.main.output.resourcesDir
+}
+
+tasks.matching { it.name in ['compileJava', 'processResources', 'jar', 'runGameTestServer', 'runClient', 'runServer'] }.configureEach {
+    dependsOn 'embedCommonMixinConfig'
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "emergingtechnology:always_day",
+  "function": "emergingtechnology:gametests/test_processor_cooker_cycle",
+  "max_ticks": 600,
+  "structure": "minecraft:empty"
+}

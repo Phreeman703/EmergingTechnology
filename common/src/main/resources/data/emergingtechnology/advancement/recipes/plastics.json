@@ -1,0 +1,73 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_plastic": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "emergingtechnology:plasticblock",
+              "emergingtechnology:plasticsheet",
+              "emergingtechnology:plasticrod",
+              "emergingtechnology:plasticbottle",
+              "emergingtechnology:shreddedplastic",
+              "emergingtechnology:shreddedplant",
+              "emergingtechnology:shreddedstarch"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    ["has_plastic"]
+  ],
+  "rewards": {
+    "recipes": [
+      "emergingtechnology:algaebarraw",
+      "emergingtechnology:aquaponic",
+      "emergingtechnology:aquaponicbase",
+      "emergingtechnology:aquaponicblock",
+      "emergingtechnology:aquaponicport",
+      "emergingtechnology:biocharblock",
+      "emergingtechnology:bluebulb",
+      "emergingtechnology:circuit",
+      "emergingtechnology:circuitadvanced",
+      "emergingtechnology:circuitbasic",
+      "emergingtechnology:circuitsuperior",
+      "emergingtechnology:collector",
+      "emergingtechnology:drink",
+      "emergingtechnology:drinkpowder",
+      "emergingtechnology:emptysyringe",
+      "emergingtechnology:fabricator",
+      "emergingtechnology:frame",
+      "emergingtechnology:greenbulb",
+      "emergingtechnology:harvester",
+      "emergingtechnology:hydroponic",
+      "emergingtechnology:injector",
+      "emergingtechnology:ladder",
+      "emergingtechnology:light",
+      "emergingtechnology:machinecase-stick",
+      "emergingtechnology:nozzlelong",
+      "emergingtechnology:nozzleprecise",
+      "emergingtechnology:nozzlesmart",
+      "emergingtechnology:optimiser",
+      "emergingtechnology:paper",
+      "emergingtechnology:piezoelectric",
+      "emergingtechnology:plasticrod",
+      "emergingtechnology:plasticsheet",
+      "emergingtechnology:purplebulb",
+      "emergingtechnology:redbulb",
+      "emergingtechnology:scrubber",
+      "emergingtechnology:shreddedplantblock",
+      "emergingtechnology:shreddedplasticblock",
+      "emergingtechnology:shreddedstarchblock",
+      "emergingtechnology:solar",
+      "emergingtechnology:tidalgenerator",
+      "emergingtechnology:torch",
+      "emergingtechnology:turbine",
+      "emergingtechnology:wind"
+    ]
+  }
+}
