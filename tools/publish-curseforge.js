@@ -47,7 +47,7 @@ async function upload(platform, loader, jar, relations) {
         changelog: `[GitHub Release ${tag}](https://github.com/${repository}/releases/tag/${tag})`,
         changelogType: 'markdown',
         displayName: `Emerging Technology ${version} (${loader})`,
-        gameVersionNames: [gameVersion, loader],
+        gameVersionNames: [gameVersion, loader, 'Client', 'Server'],
         releaseType: releaseType(),
         isMarkedForManualRelease: manualRelease,
     };
