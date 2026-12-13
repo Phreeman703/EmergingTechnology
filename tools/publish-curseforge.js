@@ -42,42 +42,6 @@ function releaseType() {
     return 'release';
 }
 
-async function fabricRelations() {
-    const response = await fetch(`${apiBase}/api/game/dependencies`, {
-        headers: {
-            'X-Api-Token': token,
-            'User-Agent': 'EmergingTechnology-GitHubActions',
-        },
-    });
-    const text = await response.text();
-    if (!response.ok) throw new Error(`CurseForge dependencies lookup failed (${response.status}): ${text}`);
-    let dependencies;
-    try {
-        dependencies = JSON.parse(text);
-    } catch {
-        throw new Error(`CurseForge dependencies lookup returned invalid JSON: ${text}`);
-    }
-    if (!Array.isArray(dependencies)) throw new Error('CurseForge dependencies response is not an array');
-
-    const normalize = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
-    const fabricApi = dependencies.find(dependency => dependency.slug === 'fabric-api');
-    const energy = dependencies.find(dependency =>
-        normalize(dependency.slug) === 'teamrebornenergy' || normalize(dependency.name) === 'teamrebornenergy');
-    if (!fabricApi) throw new Error('CurseForge dependency fabric-api was not found');
-    if (!energy) {
-        const candidates = dependencies
-            .filter(dependency => normalize(dependency.name).includes('energy') || normalize(dependency.slug).includes('energy'))
-            .map(dependency => `${dependency.name} (${dependency.slug})`)
-            .join(', ');
-        throw new Error(`TeamReborn Energy dependency was not found. Energy projects: ${candidates || 'none'}`);
-    }
-    console.log(`Fabric dependencies: fabric-api + ${energy.slug}`);
-    return [
-        { slug: fabricApi.slug, type: 'requiredDependency' },
-        { slug: energy.slug, type: 'requiredDependency' },
-    ];
-}
-
 async function upload(platform, loader, jar, relations) {
     const metadata = {
         changelog: `[GitHub Release ${tag}](https://github.com/${repository}/releases/tag/${tag})`,
@@ -135,7 +99,7 @@ async function main() {
             {
                 platform: 'fabric',
                 loader: 'Fabric',
-                relations: [],
+                relations: [{ slug: 'fabric-api', type: 'requiredDependency' }],
             },
         ]) {
             const receiptName = `curseforge-${entry.platform}-${version}.json`;
@@ -152,7 +116,6 @@ async function main() {
             const jarName = `emergingtechnology-${entry.platform}-${version}.jar`;
             const jar = path.join(dist, jarName);
             if (!fs.existsSync(jar)) throw new Error(`Missing ${entry.loader} JAR: ${jar}`);
-            const relations = entry.platform === 'fabric' ? await fabricRelations() : entry.relations;
             const pendingPath = path.join(temp, pendingName);
             fs.writeFileSync(pendingPath, JSON.stringify({
                 status: 'uploading', platform: entry.platform, version, jar: jarName,
@@ -162,7 +125,7 @@ async function main() {
 
             let result;
             try {
-                result = await upload(entry.platform, entry.loader, jar, relations);
+                result = await upload(entry.platform, entry.loader, jar, entry.relations);
             } catch (error) {
                 if (error.httpStatus) {
                     gh(['release', 'delete-asset', tag, pendingName, '--repo', repository, '--yes']);
