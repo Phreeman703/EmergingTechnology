@@ -92,7 +92,9 @@ GitHub Actions runs the Forge, NeoForge and Fabric builds as a matrix on every b
 
 ## Automated GitHub Releases
 
-Pushing a tag named `v<version>` runs the same build/test matrix and then publishes all three tested JARs to GitHub Releases. The tag must exactly match the version in `gradle/production.gradle`; alpha and beta versions are marked as prereleases. Existing releases are rejected to prevent duplicate assets.
+Pushing a tag named `v<version>` runs the same build/test matrix and then publishes all three tested JARs to GitHub Releases. The tag must exactly match the version in `gradle/production.gradle`; alpha and beta versions are marked as prereleases. Repeated runs upload only missing assets and succeed without changes when all three JARs are already attached.
+
+To repair an interrupted release, open **Actions → GitHub Release → Run workflow** and enter its existing tag. This also runs the full build/test matrix before changing the release.
 
 For the current version:
 
