@@ -28,6 +28,12 @@ public final class MachineRecipes {
         return find(stack, recipes) != null;
     }
 
+    public static List<MachineRecipe> copyRecipes(List<MachineRecipe> recipes) {
+        return recipes.stream()
+            .map(recipe -> new MachineRecipe(recipe.getOutput().copy(), recipe.getInput().copy()))
+            .toList();
+    }
+
     // First-match-wins registration (the common replacement of the stable
     // RecipeBuilder.register): an input already covered by an earlier recipe
     // keeps its original mapping.

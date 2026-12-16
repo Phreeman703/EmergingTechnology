@@ -15,4 +15,4 @@ plugins {
 
 rootProject.name = 'emergingtechnology'
 
-include 'common', 'forge', 'neoforge', 'fabric'
+include 'common', 'jei', 'forge', 'neoforge', 'fabric'

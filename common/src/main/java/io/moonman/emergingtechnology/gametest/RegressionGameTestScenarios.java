@@ -37,6 +37,7 @@ import io.moonman.emergingtechnology.recipes.CollectorRecipes;
 import io.moonman.emergingtechnology.recipes.CookerRecipes;
 import io.moonman.emergingtechnology.recipes.FabricatorRecipes;
 import io.moonman.emergingtechnology.recipes.InjectorRecipes;
+import io.moonman.emergingtechnology.recipes.MachineRecipe;
 import io.moonman.emergingtechnology.recipes.OptimiserRecipes;
 import io.moonman.emergingtechnology.recipes.ProcessorRecipes;
 import io.moonman.emergingtechnology.recipes.ScaffolderRecipes;
@@ -148,12 +149,48 @@ public final class RegressionGameTestScenarios {
                     return;
                 }
             }
+            if (!ProcessorRecipes.getRecipes().isEmpty() || !ShredderRecipes.getRecipes().isEmpty()
+                || !CookerRecipes.getSyntheticRecipes().isEmpty() || !FabricatorRecipes.getRecipes().isEmpty()
+                || !BioreactorRecipes.getRecipes().isEmpty() || !ScaffolderRecipes.recipes().isEmpty()
+                || !CollectorRecipes.getRecipes().isEmpty() || !BiomassRecipes.getRecipes().isEmpty()
+                || !AlgaeBioreactorRecipes.getRecipes().isEmpty() || !InjectorRecipes.getRecipes().isEmpty()
+                || !OptimiserRecipes.getRecipes().isEmpty()) {
+                helper.fail("Disabled read-only recipe views must all be empty");
+                return;
+            }
             setRecipeFlags(snapshot, false);
             for (RecipeGate gate : gates) {
                 if (!gate.enabledResult().getAsBoolean()) {
                     helper.fail("Re-enabled recipe gate failed for " + gate.name());
                     return;
                 }
+            }
+            if (CookerRecipes.getSyntheticRecipes().size() != 4 || FabricatorRecipes.getRecipes().size() != 12
+                || ProcessorRecipes.getRecipes().isEmpty() || ScaffolderRecipes.recipes().isEmpty()
+                || CollectorRecipes.getRecipes().size() != 3 || OptimiserRecipes.getRecipes().size() != 3) {
+                helper.fail("Enabled read-only recipe views have unexpected recipe counts");
+                return;
+            }
+            List<MachineRecipe> copiedRecipes = ProcessorRecipes.getRecipes();
+            copiedRecipes.getFirst().getInput().setCount(99);
+            copiedRecipes.getFirst().getOutput().setCount(99);
+            List<MachineRecipe> freshRecipes = ProcessorRecipes.getRecipes();
+            if (freshRecipes.getFirst().getInput().getCount() == 99
+                || freshRecipes.getFirst().getOutput().getCount() == 99) {
+                helper.fail("Read-only machine recipe views must not expose working ItemStacks");
+                return;
+            }
+            var fabricatorView = FabricatorRecipes.getRecipes();
+            fabricatorView.getFirst().getInput().setCount(99);
+            if (FabricatorRecipes.getRecipes().getFirst().getInput().getCount() == 99) {
+                helper.fail("Fabricator read-only views must return independent stacks");
+                return;
+            }
+            var optimiserView = OptimiserRecipes.getRecipes();
+            optimiserView.getFirst().getInput().setCount(99);
+            if (OptimiserRecipes.getRecipes().getFirst().getInput().getCount() == 99) {
+                helper.fail("Optimiser read-only views must return independent stacks");
+                return;
             }
             if (AdapterConfigSchema.SCHEMA.bools().containsKey("speaker.disabled")
                 || AdapterConfigSchema.SCHEMA.bools().containsKey("harvester.disableAnimations")

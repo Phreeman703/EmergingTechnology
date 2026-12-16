@@ -34,6 +34,10 @@ public final class ProcessorRecipes {
         return recipes;
     }
 
+    public static List<MachineRecipe> getRecipes() {
+        return MachineRecipes.copyRecipes(recipes());
+    }
+
     public static MachineRecipe find(ItemStack stack) {
         return MachineRecipes.find(stack, recipes());
     }

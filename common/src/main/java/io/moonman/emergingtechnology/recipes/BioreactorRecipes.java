@@ -36,6 +36,10 @@ public final class BioreactorRecipes {
         return new MachineRecipe(sample, syringe);
     }
 
+    public static List<MachineRecipe> getRecipes() {
+        return MachineRecipes.copyRecipes(recipes());
+    }
+
     public static ItemStack getOutputByItemStack(ItemStack stack) {
         return MachineRecipes.getOutputByItemStack(stack, recipes());
     }
