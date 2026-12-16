@@ -18,7 +18,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabric"],
-    "client": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabricClient"]
+    "client": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabricClient"],
+    "jei_mod_plugin": ["io.moonman.emergingtechnology.integration.jei.EmergingTechnologyJeiPlugin"]
   },
   "mixins": [
     "emergingtechnology.mixins.json"
@@ -32,5 +33,8 @@
     "java": ">=25",
     "fabric-api": "*",
     "team_reborn_energy": ">=5.0.0"
+  },
+  "suggests": {
+    "jei": ">=30.48.0.244"
   }
 }

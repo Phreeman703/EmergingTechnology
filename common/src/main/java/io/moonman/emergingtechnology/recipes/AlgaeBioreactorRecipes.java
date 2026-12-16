@@ -31,6 +31,10 @@ public final class AlgaeBioreactorRecipes {
         return RECIPES;
     }
 
+    public static List<MachineRecipe> getRecipes() {
+        return MachineRecipes.copyRecipes(recipes());
+    }
+
     public static ItemStack getOutputByItemStack(ItemStack itemStack) {
         MachineRecipe recipe = MachineRecipes.find(itemStack, recipes());
         return recipe == null ? ItemStack.EMPTY : recipe.getOutput().copy();

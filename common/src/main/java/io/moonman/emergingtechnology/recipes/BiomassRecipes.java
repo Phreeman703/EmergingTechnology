@@ -29,6 +29,10 @@ public final class BiomassRecipes {
         return recipes;
     }
 
+    public static List<MachineRecipe> getRecipes() {
+        return MachineRecipes.copyRecipes(recipes());
+    }
+
     public static ItemStack getPlannedStackById(String itemId) {
         return BuiltInRegistries.ITEM.get(Identifier.parse(itemId))
             .map(reference -> getOutputByItemStack(new ItemStack(reference.value())))

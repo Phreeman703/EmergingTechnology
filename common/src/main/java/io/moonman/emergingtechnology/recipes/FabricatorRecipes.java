@@ -19,6 +19,16 @@ public final class FabricatorRecipes {
 
     // Disabled machines print nothing: no program is reachable while the
     // fabricator is disabled.
+    public static List<FabricatorRecipe> getRecipes() {
+        build();
+        if (MachineConfig.fabricatorDisabled()) {
+            return List.of();
+        }
+        return RECIPES.stream()
+            .map(recipe -> new FabricatorRecipe(recipe.id, recipe.getOutput().copy(), recipe.getInput().copy()))
+            .toList();
+    }
+
     public static FabricatorRecipe getRecipeByIndex(int index) {
         if (MachineConfig.fabricatorDisabled() || index < 0 || index >= RECIPES.size()) {
             return null;

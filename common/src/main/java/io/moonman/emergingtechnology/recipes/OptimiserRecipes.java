@@ -31,6 +31,12 @@ public class OptimiserRecipes {
         return recipes;
     }
 
+    public static List<OptimiserRecipe> getRecipes() {
+        return recipes().stream()
+            .map(recipe -> new OptimiserRecipe(recipe.getInput().copy(), recipe.getCores()))
+            .toList();
+    }
+
     public static OptimiserRecipe find(ItemStack stack) {
         for (OptimiserRecipe recipe : recipes()) {
             if (recipe.matchesInput(stack)) {

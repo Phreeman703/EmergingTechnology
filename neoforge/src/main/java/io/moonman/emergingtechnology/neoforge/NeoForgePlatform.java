@@ -33,8 +33,6 @@ import io.moonman.emergingtechnology.content.MachineHooks;
 import io.moonman.emergingtechnology.content.blocks.FluidSourceBlock;
 import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 import io.moonman.emergingtechnology.fluid.ForeignFluidPusher;
-import io.moonman.emergingtechnology.fluid.ModFluidIds;
-import io.moonman.emergingtechnology.fluid.StillFluid;
 import io.moonman.emergingtechnology.helpers.PlantAdapterHooks;
 import io.moonman.emergingtechnology.item.MachineItemStackHandler;
 import io.moonman.emergingtechnology.machines.EnergyNetwork;
@@ -116,19 +114,16 @@ public final class NeoForgePlatform {
         DeferredRegister.create(Registries.MENU, MachineContent.MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
         DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MachineContent.MOD_ID);
-    private static final DeferredRegister<Fluid> FLUIDS =
-        DeferredRegister.create(Registries.FLUID, MachineContent.MOD_ID);
     private static final DeferredRegister<Feature<?>> WORLDGEN_FEATURES =
         DeferredRegister.create(Registries.FEATURE, MachineContent.MOD_ID);
 
     // The nutrient fluid objects behind the common tank identifier. The
     // slice never places them in the world; plain source fluids cover the
     // storage/capability contracts.
-    public static final DeferredHolder<Fluid, Fluid> NUTRIENT_SOURCE = FLUIDS.register(ModFluidIds.NUTRIENT_PATH, StillFluid::new);
-    public static final DeferredHolder<Fluid, Fluid> NUTRIENT_FLOWING = FLUIDS.register(ModFluidIds.NUTRIENT_PATH + "_flowing", StillFluid::new);
-    // Batch 4b: CO2 gas (the algae bioreactor / diffuser tank identifier).
-    public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_SOURCE = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH, StillFluid::new);
-    public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_FLOWING = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH + "_flowing", StillFluid::new);
+    public static final DeferredHolder<Fluid, Fluid> NUTRIENT_SOURCE = NeoForgeFluids.NUTRIENT_SOURCE;
+    public static final DeferredHolder<Fluid, Fluid> NUTRIENT_FLOWING = NeoForgeFluids.NUTRIENT_FLOWING;
+    public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_SOURCE = NeoForgeFluids.CARBON_DIOXIDE_SOURCE;
+    public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_FLOWING = NeoForgeFluids.CARBON_DIOXIDE_FLOWING;
 
     // beta.108 review: the stable port registered `nutrientblock` /
     // `carbondioxideblock` — worlds saved with those ids must keep resolving.
@@ -801,8 +796,10 @@ public final class NeoForgePlatform {
         MENUS.register(modEventBus);
         TABS.register(modEventBus);
         WORLDGEN_FEATURES.register(modEventBus);
-        FLUIDS.register(modEventBus);
+        NeoForgeFluids.FLUID_TYPES.register(modEventBus);
+        NeoForgeFluids.FLUIDS.register(modEventBus);
         modEventBus.addListener(NeoForgePlatform::onRegisterCapabilities);
+        modEventBus.addListener(NeoForgeFluids::onRegisterFluidModels);
         modContainer.registerConfig(ModConfig.Type.COMMON, NeoForgeConfigAdapter.SPEC,
             "emergingtechnology-adapter.toml");
 

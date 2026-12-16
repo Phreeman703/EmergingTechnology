@@ -30,6 +30,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -368,6 +369,23 @@ public static void testAdapterBlock(GameTestHelper helper) {
         if (blockEntity.getTank().getStoredMb() != 900) {
             helper.fail("NeoForge fluid adapter abort must roll back");
             return;
+        }
+        for (var fluid : List.of(NeoForgeFluids.NUTRIENT_SOURCE, NeoForgeFluids.NUTRIENT_FLOWING,
+            NeoForgeFluids.CARBON_DIOXIDE_SOURCE, NeoForgeFluids.CARBON_DIOXIDE_FLOWING)) {
+            FluidStack small = new FluidStack(fluid.get(), 60);
+            FluidStack bucket = new FluidStack(fluid.get(), 1000);
+            String path = fluid.getId().getPath();
+            String basePath = path.endsWith("_flowing") ? path.substring(0, path.length() - 8) : path;
+            String expectedDescription = "fluid." + MachineContent.MOD_ID + "." + basePath;
+            if (small.getAmount() != 60 || bucket.getAmount() != 1000
+                || !small.getDescriptionId().equals(expectedDescription)
+                || !bucket.getDescriptionId().equals(expectedDescription)
+                || small.getHoverName().getString().isEmpty() || bucket.getHoverName().getString().isEmpty()
+                || fluid.get().getFluidType() == null) {
+                helper.fail("Every NeoForge fluid must expose a FluidType and valid 60/1000 mB JEI stacks: "
+                    + fluid.getId());
+                return;
+            }
         }
         helper.succeed();
     }

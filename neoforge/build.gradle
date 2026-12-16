@@ -16,7 +16,15 @@ loom {
         emergingtechnology {
             sourceSet sourceSets.main
             sourceSet project(':common').sourceSets.main
+            sourceSet project(':jei').sourceSets.main
         }
+    }
+}
+
+def quickPlayWorld = project.findProperty('etQuickPlay')
+if (quickPlayWorld != null) {
+    tasks.named('runClient') {
+        args '--quickPlaySingleplayer', quickPlayWorld
     }
 }
 
@@ -30,6 +38,10 @@ dependencies {
     // sub-type verification (java.lang.VerifyError: Bad return type on the
     // Block supplier lambdas).
     compileOnly project(':common')
+    compileOnly project(':jei')
+    if (!project.hasProperty('etNoJei')) {
+        runtimeOnly 'mezz.jei:jei-26.2-neoforge:30.48.0.244'
+    }
 }
 
 // Dev packaging mirrors the production jar model: the common module content
@@ -56,9 +68,21 @@ tasks.register('embedCommonResources', Copy) {
     into sourceSets.main.output.resourcesDir
 }
 
+tasks.register('embedJeiClasses', Copy) {
+    dependsOn project(':jei').tasks.named('compileJava')
+    from project(':jei').sourceSets.main.output.classesDirs
+    into sourceSets.main.java.classesDirectory
+}
+
+tasks.register('embedJeiResources', Copy) {
+    dependsOn project(':jei').tasks.named('processResources')
+    from project(':jei').sourceSets.main.output.resourcesDir
+    into sourceSets.main.output.resourcesDir
+}
+
 // The embeds must run before compilation (a fresh copy in the default output
 // dir is byte-identical to the common jar, so javac sees no drift), before
 // jar packaging and before every dev run.
 tasks.matching { it.name in ['compileJava', 'processResources', 'jar', 'runGameTestServer', 'runClient', 'runServer'] }.configureEach {
-    dependsOn 'embedCommonClasses', 'embedCommonResources'
+    dependsOn 'embedCommonClasses', 'embedCommonResources', 'embedJeiClasses', 'embedJeiResources'
 }

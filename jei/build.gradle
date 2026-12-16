@@ -1,0 +1,14 @@
+plugins {
+    id 'dev.architectury.loom-no-remap'
+}
+
+loom {
+    noIntermediateMappings()
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    compileOnly project(':common')
+    compileOnly 'net.fabricmc:fabric-loader:0.20.1'
+    compileOnly 'mezz.jei:jei-26.2-common-api:30.48.0.244'
+}

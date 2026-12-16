@@ -26,7 +26,7 @@ public final class ScaffolderRecipes {
         new MachineRecipe(new ItemStack(Items.ROTTEN_FLESH), new ItemStack(ContentItems.SAMPLE_ZOMBIE)));
 
     public static List<MachineRecipe> recipes() {
-        return RECIPES;
+        return MachineRecipes.copyRecipes(disabled() ? List.of() : RECIPES);
     }
 
     // Disabled machines process nothing: every query sees an empty table.

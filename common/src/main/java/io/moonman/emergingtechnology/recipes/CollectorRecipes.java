@@ -28,6 +28,14 @@ public final class CollectorRecipes {
         RECIPES.add(new MachineRecipe(new ItemStack(ContentItems.ALGAE), ItemStack.EMPTY));
     }
 
+    public static List<MachineRecipe> getRecipes() {
+        if (MachineConfig.collectorDisabled()) {
+            return List.of();
+        }
+        ensureBuilt();
+        return MachineRecipes.copyRecipes(RECIPES);
+    }
+
     // A disabled collector recovers nothing from the water.
     public static ItemStack getRandomRecoveredItemStack() {
         return getRandomRecoveredItemStack(RandomSource.create());

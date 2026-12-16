@@ -32,3 +32,10 @@ mandatory=true
 versionRange="[26.2,26.3,)"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.emergingtechnology]]
+modId="jei"
+type="optional"
+versionRange="[30.48.0.244,)"
+ordering="NONE"
+side="CLIENT"

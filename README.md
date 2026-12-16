@@ -15,6 +15,7 @@ An unofficial port of **Emerging Technology by MoonManModding** from Minecraft 1
 - Polluted dirt, sand and gravel generation in new chunks.
 - Machine animations and nine locale files.
 - Separate production JARs for Forge, NeoForge and Fabric.
+- Optional Just Enough Items integration with 15 machine recipe categories on NeoForge and Fabric.
 
 This repository tracks the Minecraft 26.2 release line.
 
@@ -27,6 +28,7 @@ This repository tracks the Minecraft 26.2 release line.
   - NeoForge 26.2.0.93
   - Fabric Loader 0.20.1
 - For Fabric only: Fabric API 0.161.0+26.2 and TeamReborn Energy 5.0.0
+- Optional client integration: JEI 30.48.0.244 for NeoForge or Fabric, with the MezzConfig build required by JEI.
 
 Architectury API is not required.
 
@@ -36,7 +38,8 @@ Architectury API is not required.
 2. Download or build the JAR for that loader. The filename includes `forge`, `neoforge` or `fabric`.
 3. Place only that JAR in the Minecraft `mods` directory.
 4. For Fabric, also install compatible Fabric API and TeamReborn Energy builds.
-5. Start the game and check the mod list before loading a world.
+5. For the optional recipe viewer on NeoForge or Fabric, install compatible JEI and MezzConfig builds. JEI is not required to run Emerging Technology.
+6. Start the game and check the mod list before loading a world.
 
 JARs are written to `forge/build/libs/`, `neoforge/build/libs/` and `fabric/build/libs/` when building from source. Do not install `-sources` or `-javadoc` artifacts.
 
@@ -55,13 +58,13 @@ The configuration includes:
 
 Where supported by the original recipe system, a machine's `disabled` option disables its machine recipes. It does not remove the crafting recipe of the machine block itself.
 
-`harvesterDisableAnimations` and `speakerDisabled` were intentionally removed because they had no runtime effect in the original port. `speakerListenRadius` is reserved for the planned Smart Speaker chat-hook implementation. Retrogen is not included: polluted blocks generate in new chunks only.
+`harvesterDisableAnimations` and `speakerDisabled` were intentionally removed because they had no runtime effect in the original port. `speakerListenRadius` is reserved while the Speaker's future functionality is under review. Retrogen is not included: polluted blocks generate in new chunks only.
 
-OpenComputers and CraftTweaker integrations are unavailable for this target platform. Roughly Enough Items integration is planned.
+OpenComputers and CraftTweaker integrations are unavailable for this target platform. Just Enough Items is available as an optional client integration on NeoForge and Fabric; it provides machine recipes, crafting stations and links from the machine GUIs. Roughly Enough Items is not included.
 
 ## Building and testing
 
-The repository builds from the `common/`, `forge/`, `neoforge/` and `fabric/` modules with Architectury Loom. The version is set only in `gradle/production.gradle`.
+The repository builds from the `common/`, `jei/`, `forge/`, `neoforge/` and `fabric/` modules with Architectury Loom. The version is set only in `gradle/production.gradle`. The shared `jei/` module is embedded only in the NeoForge and Fabric JARs.
 
 From the project root:
 

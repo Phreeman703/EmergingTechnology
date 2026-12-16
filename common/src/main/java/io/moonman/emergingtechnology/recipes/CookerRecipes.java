@@ -26,6 +26,17 @@ public final class CookerRecipes {
         return MachineConfig.cookerDisabled();
     }
 
+    public static List<MachineRecipe> getSyntheticRecipes() {
+        if (disabled()) {
+            return List.of();
+        }
+        return MachineRecipes.copyRecipes(List.of(
+            new MachineRecipe(new ItemStack(ContentItems.SYNTHETIC_COW_COOKED), new ItemStack(ContentItems.SYNTHETIC_COW_RAW)),
+            new MachineRecipe(new ItemStack(ContentItems.SYNTHETIC_PIG_COOKED), new ItemStack(ContentItems.SYNTHETIC_PIG_RAW)),
+            new MachineRecipe(new ItemStack(ContentItems.SYNTHETIC_CHICKEN_COOKED), new ItemStack(ContentItems.SYNTHETIC_CHICKEN_RAW)),
+            new MachineRecipe(new ItemStack(ContentItems.ALGAE_BAR_COOKED), new ItemStack(ContentItems.ALGAE_BAR_RAW))));
+    }
+
     public static boolean canCookItemStack(ItemStack stack) {
         return !disabled() && MachineRecipes.isValidInput(stack, RECIPES);
     }

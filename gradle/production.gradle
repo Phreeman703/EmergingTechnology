@@ -1,5 +1,5 @@
 // Shared configuration for the production modules:
-// common, forge, neoforge and fabric. One version for all production JARs.
+// common, jei, forge, neoforge and fabric. One version for all production JARs.
 
 subprojects {
     apply plugin: 'java'
@@ -11,6 +11,7 @@ subprojects {
         maven { name = 'Architectury'; url = uri('https://maven.architectury.dev/') }
         maven { name = 'NeoForged'; url = uri('https://maven.neoforged.net/releases/') }
         maven { name = 'Fabric'; url = uri('https://maven.fabricmc.net/') }
+        maven { name = 'BlameJared'; url = uri('https://maven.blamejared.com/') }
         mavenCentral()
     }
 
@@ -22,7 +23,7 @@ subprojects {
     // removed, deprecations with replacements migrated); the rest are triaged
     // and awaiting vanilla replacements or user decisions (this-escape,
     // appendHoverText, Ingredient.items).
-    version = '1.3.26'
+    version = '1.3.27'
     group = 'io.moonman.emergingtechnology'
 
     def modVersion = version
@@ -112,11 +113,11 @@ subprojects {
     // dev GameTests never read the packaged manifest. The packaged files must
     // equal the sources with ONLY the version token substituted, and the
     // fabric.mod.json must parse as JSON carrying the project version.
-    // Skipped for :common (no mod metadata), and the jar provider plus the
-    // source files are captured at configuration time (configuration cache
-    // forbids project.file() inside doLast).
-    if (project.name != 'common') {
+    // Skipped for :common and :jei (no platform mod metadata). The jar provider
+    // and source files are captured at configuration time.
+    if (project.name in ['forge', 'neoforge', 'fabric']) {
         def jarTask = tasks.named('jar')
+        def platformName = project.name
         def metadataSources = [
             'META-INF/mods.toml'          : 'src/main/resources/META-INF/mods.toml',
             'META-INF/neoforge.mods.toml' : 'src/main/resources/META-INF/neoforge.mods.toml',
@@ -154,10 +155,27 @@ subprojects {
                         if (parsed.version != modVersion.toString()) {
                             failures << "fabric.mod.json: version mismatch (${parsed.version})"
                         }
+                        if (parsed.entrypoints?.'jei_mod_plugin' != ['io.moonman.emergingtechnology.integration.jei.EmergingTechnologyJeiPlugin']) {
+                            failures << "fabric.mod.json: missing JEI plugin entrypoint"
+                        }
+                        if (!parsed.suggests?.jei) {
+                            failures << "fabric.mod.json: JEI must remain a suggested dependency"
+                        }
                         // NOTE: a parsed-description newline check is meaningless
                         // here — JsonSlurper decodes the legitimate `\n` escape.
                         // The byte-identical source invariant above guards the
                         // manifest against any template-engine corruption.
+                    }
+                    def entryNames = Collections.list(zip.entries())*.name
+                    def pluginEntry = 'io/moonman/emergingtechnology/integration/jei/EmergingTechnologyJeiPlugin.class'
+                    if (platformName == 'forge' && entryNames.any { it.startsWith('io/moonman/emergingtechnology/integration/jei/') }) {
+                        failures << "Forge jar must not contain JEI integration classes"
+                    }
+                    if (platformName in ['fabric', 'neoforge'] && zip.getEntry(pluginEntry) == null) {
+                        failures << "Missing embedded Emerging Technology JEI plugin"
+                    }
+                    if (entryNames.any { it.startsWith('mezz/') }) {
+                        failures << "Platform jar must not embed JEI or MezzConfig classes"
                     }
                 }
                 if (failures) {
@@ -186,11 +204,16 @@ subprojects {
 
         // Platform jars embed the common module content; LICENSE and logo come
         // from the repository root once, so they are excluded from the embed.
-        if (project.name != 'common') {
+        if (project.name in ['forge', 'neoforge', 'fabric']) {
             dependsOn project(':common').tasks.named('jar')
             from(zipTree(project(':common').jar.archiveFile)) {
                 exclude 'LICENSE', 'logo.png'
             }
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+        if (project.name in ['fabric', 'neoforge']) {
+            dependsOn project(':jei').tasks.named('jar')
+            from(zipTree(project(':jei').jar.archiveFile))
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         }
     }
