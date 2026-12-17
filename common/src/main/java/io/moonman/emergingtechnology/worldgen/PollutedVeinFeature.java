@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -17,11 +18,12 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
  * vein size — is read from the loaded machine config at PLACEMENT time (the
  * original read the same values per chunk), so config changes apply to
  * newly generated chunks without touching the registered datapack features.
- * One attempt per chance picks a position in the chunk at a Y in
+ * One attempt per chance picks a position in the placement chunk at a Y in
  * [minY, maxY) (the original's maxY was exclusive) and grows a vein from it:
  * a random walk of `size` steps (size rolled in
  * [minVeinSize, maxVeinSize], inclusive) replacing only the kind's exact
- * target block, like the original's WorldGenMinable matcher.
+ * target block, like the original's WorldGenMinable matcher. The walk never
+ * accesses blocks outside the placement chunk.
  */
 public class PollutedVeinFeature extends Feature<PollutedVeinConfig> {
 
@@ -42,6 +44,9 @@ public class PollutedVeinFeature extends Feature<PollutedVeinConfig> {
         WorldGenLevel level = context.level();
         RandomSource random = context.random();
         BlockPos origin = context.origin();
+        ChunkPos generationChunk = ChunkPos.containing(origin);
+        int chunkMinX = generationChunk.getMinBlockX();
+        int chunkMinZ = generationChunk.getMinBlockZ();
 
         int chances = MachineConfig.worldgenChances(kind);
         int minY = MachineConfig.worldgenMinY(kind);
@@ -66,9 +71,12 @@ public class PollutedVeinFeature extends Feature<PollutedVeinConfig> {
             // A vein walks randomly from its origin and replaces only the
             // kind's target block wherever the walk touches it.
             for (int block = 0; block < size; block++) {
-                if (level.getBlockState(pos).is(kind.targetBlock())) {
-                    level.setBlock(pos, kind.pollutedBlock().defaultBlockState(), Block.UPDATE_ALL);
-                    placed = true;
+                if (pos.getX() >= chunkMinX && pos.getX() < chunkMinX + 16
+                    && pos.getZ() >= chunkMinZ && pos.getZ() < chunkMinZ + 16) {
+                    if (level.getBlockState(pos).is(kind.targetBlock())) {
+                        level.setBlock(pos, kind.pollutedBlock().defaultBlockState(), Block.UPDATE_ALL);
+                        placed = true;
+                    }
                 }
                 pos = pos.offset(random.nextInt(3) - 1, random.nextInt(3) - 1, random.nextInt(3) - 1);
             }

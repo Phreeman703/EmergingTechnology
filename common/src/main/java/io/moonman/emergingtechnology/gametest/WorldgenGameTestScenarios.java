@@ -100,7 +100,7 @@ public final class WorldgenGameTestScenarios {
     // RandomSource so the dirt targets can be pre-placed deterministically
     // (a vein of the tested sizes stays within one block of its origin).
     public static void verifyWorldgenConfigRules(GameTestHelper helper) {
-        GameTestBounds.require(helper, new BlockPos(7, 6, 7));
+        GameTestBounds.require(helper, new BlockPos(-4, -4, -4), new BlockPos(17, 8, 17));
         BlockPos origin = helper.absolutePos(new BlockPos(0, 0, 0));
         int baseY = origin.getY();
 
@@ -115,9 +115,11 @@ public final class WorldgenGameTestScenarios {
         // Exclusive, like the original: attempts land at baseY+4..baseY+5.
         snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, AdapterConfigSchema.PARAM_DIRT_MAX_Y, baseY + 6);
 
-        // Find a seed whose two attempt origins land inside the 6x6 slab
-        // area (both veins then run over pre-placed dirt deterministically).
+        // Find a seed whose two attempt origins start inside the placement
+        // chunk; their surrounding target boxes are pre-placed deterministically.
         long seed = 1;
+        int originLocalX = origin.getX() & 15;
+        int originLocalZ = origin.getZ() & 15;
         int[] xs = new int[2];
         int[] ys = new int[2];
         int[] zs = new int[2];
@@ -137,7 +139,7 @@ public final class WorldgenGameTestScenarios {
                     probe.nextInt(3);
                     probe.nextInt(3);
                 }
-                if (lx < 3 || lx > 6 || lz < 3 || lz > 6) {
+                if (lx + originLocalX >= 16 || lz + originLocalZ >= 16) {
                     fits = false;
                 } else {
                     xs[attempt] = lx;
@@ -260,6 +262,10 @@ public final class WorldgenGameTestScenarios {
                 return;
             }
 
+            if (!verifyChunkBoundaries(helper, generator, origin, baseY, snapshot)) {
+                return;
+            }
+
         } finally {
             MachineConfig.setAccess(previous);
         }
@@ -274,8 +280,8 @@ public final class WorldgenGameTestScenarios {
 
     private static int dirtPositions(GameTestHelper helper, int baseY) {
         int found = 0;
-        for (int x = 0; x <= 7; x++) {
-            for (int z = 0; z <= 7; z++) {
+        for (int x = -4; x <= 17; x++) {
+            for (int z = -4; z <= 17; z++) {
                 for (int dy = -3; dy <= 7; dy++) {
                     BlockPos pos = helper.absolutePos(new BlockPos(x, dy, z));
                     if (helper.getLevel().getBlockState(pos).is(Blocks.DIRT)) {
@@ -293,8 +299,8 @@ public final class WorldgenGameTestScenarios {
 
     private static List<BlockPos> kindPositions(GameTestHelper helper, int baseY, Block kindBlock) {
         List<BlockPos> found = new ArrayList<>();
-        for (int x = 0; x <= 8; x++) {
-            for (int z = 0; z <= 8; z++) {
+        for (int x = -4; x <= 17; x++) {
+            for (int z = -4; z <= 17; z++) {
                 for (int dy = -4; dy <= 8; dy++) {
                     BlockPos pos = helper.absolutePos(new BlockPos(x, dy, z));
                     if (helper.getLevel().getBlockState(pos).is(kindBlock)) {
@@ -320,6 +326,8 @@ public final class WorldgenGameTestScenarios {
         snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, kind.maxYKey(), baseY + 6);
 
         long chosen = 1;
+        int originLocalX = origin.getX() & 15;
+        int originLocalZ = origin.getZ() & 15;
         int[] xs = new int[2];
         int[] ys = new int[2];
         int[] zs = new int[2];
@@ -336,7 +344,7 @@ public final class WorldgenGameTestScenarios {
                     probe.nextInt(3);
                     probe.nextInt(3);
                 }
-                if (lx < 3 || lx > 6 || lz < 3 || lz > 6) {
+                if (lx + originLocalX >= 16 || lz + originLocalZ >= 16) {
                     fits = false;
                 } else {
                     xs[attempt] = lx;
@@ -376,6 +384,106 @@ public final class WorldgenGameTestScenarios {
             return found;
         }
         return found;
+    }
+
+    private static boolean verifyChunkBoundaries(GameTestHelper helper, ChunkGenerator generator, BlockPos origin,
+        int baseY, MultiloaderConfigSchema.Snapshot snapshot) {
+        snapshot.setBool(AdapterConfigSchema.SECTION_WORLDGEN, AdapterConfigSchema.PARAM_GENERATE_OVERWORLD, true);
+        snapshot.setBool(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.generateKey(), true);
+        snapshot.setBool(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.biomeRestrictionKey(), false);
+        snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.chancesKey(), 1);
+        snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.minVeinSizeKey(), 96);
+        snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.maxVeinSizeKey(), 96);
+        snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.minYKey(), baseY + 4);
+        snapshot.setInt(AdapterConfigSchema.SECTION_WORLDGEN, PollutedKind.SAND.maxYKey(), baseY + 4);
+
+        BlockPos currentChunk = new BlockPos((origin.getX() >> 4) << 4, baseY, (origin.getZ() >> 4) << 4);
+        BlockPos negativeChunk = new BlockPos(-16, baseY, -16);
+        for (BlockPos placementOrigin : new BlockPos[] {currentChunk, negativeChunk}) {
+            for (boolean upper : new boolean[] {false, true}) {
+                if (!verifyChunkBoundary(helper, generator, placementOrigin, upper)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean verifyChunkBoundary(GameTestHelper helper, ChunkGenerator generator,
+        BlockPos placementOrigin, boolean upper) {
+        int chunkMinX = placementOrigin.getX();
+        int chunkMinZ = placementOrigin.getZ();
+        long seed = findBoundarySeed(chunkMinX, chunkMinZ, upper);
+
+        AtomicReference<BlockPos> outsideAccess = new AtomicReference<>();
+        WorldGenLevel chunkGuard = (WorldGenLevel) Proxy.newProxyInstance(
+            WorldGenLevel.class.getClassLoader(), new Class<?>[] {WorldGenLevel.class},
+            (proxy, method, args) -> {
+                if (method.getName().equals("getBlockState") && args != null && args.length == 1
+                    && args[0] instanceof BlockPos pos) {
+                    if (outsideChunk(pos, chunkMinX, chunkMinZ)) {
+                        outsideAccess.compareAndSet(null, pos);
+                        return Blocks.AIR.defaultBlockState();
+                    }
+                    return PollutedKind.SAND.targetBlock().defaultBlockState();
+                }
+                if (method.getName().equals("setBlock") && args != null && args.length >= 1
+                    && args[0] instanceof BlockPos pos) {
+                    if (outsideChunk(pos, chunkMinX, chunkMinZ)) {
+                        outsideAccess.compareAndSet(null, pos);
+                    }
+                    return true;
+                }
+                throw new UnsupportedOperationException(method.toString());
+            });
+
+        boolean placed = PollutedWorldgen.POLLUTED_VEIN.place(new FeaturePlaceContext<>(
+            Optional.empty(), chunkGuard, generator, RandomSource.create(seed), placementOrigin,
+            new PollutedVeinConfig(PollutedKind.SAND)));
+        if (outsideAccess.get() != null) {
+            helper.fail("Polluted vein accessed a block outside its placement chunk at " + outsideAccess.get()
+                + "; chunk min=" + chunkMinX + "," + chunkMinZ + ", boundary=" + (upper ? "upper" : "lower"));
+            return false;
+        }
+        if (!placed) {
+            helper.fail("The bounded polluted vein must execute its in-chunk placement path");
+            return false;
+        }
+        return true;
+    }
+
+    private static long findBoundarySeed(int chunkMinX, int chunkMinZ, boolean upper) {
+        for (long seed = 1; seed < 100000; seed++) {
+            RandomSource probe = RandomSource.create(seed);
+            int x = chunkMinX + probe.nextInt(16);
+            int z = chunkMinZ + probe.nextInt(16);
+            probe.nextInt(1);
+            int minX = x;
+            int maxX = x;
+            int minZ = z;
+            int maxZ = z;
+            for (int step = 0; step < 96; step++) {
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+                minZ = Math.min(minZ, z);
+                maxZ = Math.max(maxZ, z);
+                x += probe.nextInt(3) - 1;
+                probe.nextInt(3);
+                z += probe.nextInt(3) - 1;
+            }
+            boolean crosses = upper
+                ? maxX >= chunkMinX + 16 && maxZ >= chunkMinZ + 16
+                : minX < chunkMinX && minZ < chunkMinZ;
+            if (crosses) {
+                return seed;
+            }
+        }
+        throw new IllegalStateException("No polluted-vein boundary seed found");
+    }
+
+    private static boolean outsideChunk(BlockPos pos, int chunkMinX, int chunkMinZ) {
+        return pos.getX() < chunkMinX || pos.getX() >= chunkMinX + 16
+            || pos.getZ() < chunkMinZ || pos.getZ() >= chunkMinZ + 16;
     }
 
     private WorldgenGameTestScenarios() {
