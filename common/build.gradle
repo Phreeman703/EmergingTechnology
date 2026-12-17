@@ -23,7 +23,8 @@ def forbiddenImports = [
     'net.fabricmc',
     'dev.architectury',
     'team.reborn',
-    'mezz.jei'
+    'mezz.jei',
+    'me.shedaniel'
 ]
 
 // Captured at configuration time so the task stays configuration-cache safe.

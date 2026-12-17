@@ -16,6 +16,8 @@ import io.moonman.emergingtechnology.client.ScaffolderScreen;
 import io.moonman.emergingtechnology.client.ScrubberScreen;
 import io.moonman.emergingtechnology.client.ShredderScreen;
 import io.moonman.emergingtechnology.content.MachineContent;
+import io.moonman.emergingtechnology.recipes.view.MachineDisplayRecipe;
+import io.moonman.emergingtechnology.recipes.view.MachineDisplayRecipeFactory;
 
 import java.util.List;
 
@@ -69,21 +71,21 @@ public final class EmergingTechnologyJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addRecipes(JeiRecipeTypes.PROCESSOR, JeiRecipeFactory.processor());
-        registration.addRecipes(JeiRecipeTypes.SHREDDER, JeiRecipeFactory.shredder());
-        registration.addRecipes(JeiRecipeTypes.COOKER, JeiRecipeFactory.cooker());
-        registration.addRecipes(JeiRecipeTypes.FABRICATOR, JeiRecipeFactory.fabricator());
-        registration.addRecipes(JeiRecipeTypes.BIOREACTOR, JeiRecipeFactory.bioreactor());
-        registration.addRecipes(JeiRecipeTypes.SCAFFOLDER, JeiRecipeFactory.scaffolder());
-        registration.addRecipes(JeiRecipeTypes.COLLECTOR, JeiRecipeFactory.collector());
-        registration.addRecipes(JeiRecipeTypes.BIOMASS, JeiRecipeFactory.biomass());
-        registration.addRecipes(JeiRecipeTypes.SCRUBBER, JeiRecipeFactory.scrubber());
-        registration.addRecipes(JeiRecipeTypes.ALGAEBIOREACTOR, JeiRecipeFactory.algaeBioreactor());
-        registration.addRecipes(JeiRecipeTypes.INJECTOR, JeiRecipeFactory.injector());
-        registration.addRecipes(JeiRecipeTypes.HYDROPONIC, JeiRecipeFactory.hydroponic());
-        registration.addRecipes(JeiRecipeTypes.LIGHT, JeiRecipeFactory.light());
-        registration.addRecipes(JeiRecipeTypes.DIFFUSER, JeiRecipeFactory.diffuser());
-        registration.addRecipes(JeiRecipeTypes.OPTIMISER, JeiRecipeFactory.optimiser());
+        registration.addRecipes(JeiRecipeTypes.PROCESSOR, MachineDisplayRecipeFactory.processor());
+        registration.addRecipes(JeiRecipeTypes.SHREDDER, MachineDisplayRecipeFactory.shredder());
+        registration.addRecipes(JeiRecipeTypes.COOKER, MachineDisplayRecipeFactory.cooker());
+        registration.addRecipes(JeiRecipeTypes.FABRICATOR, MachineDisplayRecipeFactory.fabricator());
+        registration.addRecipes(JeiRecipeTypes.BIOREACTOR, MachineDisplayRecipeFactory.bioreactor());
+        registration.addRecipes(JeiRecipeTypes.SCAFFOLDER, MachineDisplayRecipeFactory.scaffolder());
+        registration.addRecipes(JeiRecipeTypes.COLLECTOR, MachineDisplayRecipeFactory.collector());
+        registration.addRecipes(JeiRecipeTypes.BIOMASS, MachineDisplayRecipeFactory.biomass());
+        registration.addRecipes(JeiRecipeTypes.SCRUBBER, MachineDisplayRecipeFactory.scrubber());
+        registration.addRecipes(JeiRecipeTypes.ALGAEBIOREACTOR, MachineDisplayRecipeFactory.algaeBioreactor());
+        registration.addRecipes(JeiRecipeTypes.INJECTOR, MachineDisplayRecipeFactory.injector());
+        registration.addRecipes(JeiRecipeTypes.HYDROPONIC, MachineDisplayRecipeFactory.hydroponic());
+        registration.addRecipes(JeiRecipeTypes.LIGHT, MachineDisplayRecipeFactory.light());
+        registration.addRecipes(JeiRecipeTypes.DIFFUSER, MachineDisplayRecipeFactory.diffuser());
+        registration.addRecipes(JeiRecipeTypes.OPTIMISER, MachineDisplayRecipeFactory.optimiser());
     }
 
     @Override
@@ -127,8 +129,8 @@ public final class EmergingTechnologyJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
-        List<MachineJeiRecipe> recipes = jeiRuntime.getRecipeManager().createRecipeLookup(RecipeTypes.SMELTING).get()
-            .flatMap(holder -> JeiRecipeFactory.cookerSmelting(holder).stream()).toList();
+        List<MachineDisplayRecipe> recipes = jeiRuntime.getRecipeManager().createRecipeLookup(RecipeTypes.SMELTING).get()
+            .flatMap(holder -> MachineDisplayRecipeFactory.cookerSmelting(holder).stream()).toList();
         jeiRuntime.getRecipeManager().addRecipes(JeiRecipeTypes.COOKER, recipes);
     }
 

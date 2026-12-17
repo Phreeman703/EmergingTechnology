@@ -1,5 +1,5 @@
 // Shared configuration for the production modules:
-// common, jei, forge, neoforge and fabric. One version for all production JARs.
+// common, jei, rei, forge, neoforge and fabric. One version for all production JARs.
 
 subprojects {
     apply plugin: 'java'
@@ -23,7 +23,7 @@ subprojects {
     // removed, deprecations with replacements migrated); the rest are triaged
     // and awaiting vanilla replacements or user decisions (this-escape,
     // appendHoverText, Ingredient.items).
-    version = '1.3.28'
+    version = '1.3.29'
     group = 'io.moonman.emergingtechnology'
 
     def modVersion = version
@@ -158,8 +158,14 @@ subprojects {
                         if (parsed.entrypoints?.'jei_mod_plugin' != ['io.moonman.emergingtechnology.integration.jei.EmergingTechnologyJeiPlugin']) {
                             failures << "fabric.mod.json: missing JEI plugin entrypoint"
                         }
+                        if (parsed.entrypoints?.'rei_client' != ['io.moonman.emergingtechnology.integration.rei.EmergingTechnologyReiPlugin']) {
+                            failures << "fabric.mod.json: missing REI plugin entrypoint"
+                        }
                         if (!parsed.suggests?.jei) {
                             failures << "fabric.mod.json: JEI must remain a suggested dependency"
+                        }
+                        if (!parsed.suggests?.roughlyenoughitems) {
+                            failures << "fabric.mod.json: REI must remain a suggested dependency"
                         }
                         // NOTE: a parsed-description newline check is meaningless
                         // here — JsonSlurper decodes the legitimate `\n` escape.
@@ -168,14 +174,28 @@ subprojects {
                     }
                     def entryNames = Collections.list(zip.entries())*.name
                     def pluginEntry = 'io/moonman/emergingtechnology/integration/jei/EmergingTechnologyJeiPlugin.class'
+                    def reiPluginEntry = 'io/moonman/emergingtechnology/integration/rei/EmergingTechnologyReiPlugin.class'
+                    def neoReiPluginEntry = 'io/moonman/emergingtechnology/neoforge/EmergingTechnologyNeoForgeReiPlugin.class'
                     if (platformName == 'forge' && entryNames.any { it.startsWith('io/moonman/emergingtechnology/integration/jei/') }) {
                         failures << "Forge jar must not contain JEI integration classes"
+                    }
+                    if (platformName == 'forge' && entryNames.any { it.startsWith('io/moonman/emergingtechnology/integration/rei/') }) {
+                        failures << "Forge jar must not contain REI integration classes"
                     }
                     if (platformName in ['fabric', 'neoforge'] && zip.getEntry(pluginEntry) == null) {
                         failures << "Missing embedded Emerging Technology JEI plugin"
                     }
+                    if (platformName in ['fabric', 'neoforge'] && zip.getEntry(reiPluginEntry) == null) {
+                        failures << "Missing embedded Emerging Technology REI plugin"
+                    }
+                    if (platformName == 'neoforge' && zip.getEntry(neoReiPluginEntry) == null) {
+                        failures << "Missing embedded Emerging Technology NeoForge REI plugin"
+                    }
                     if (entryNames.any { it.startsWith('mezz/') }) {
                         failures << "Platform jar must not embed JEI or MezzConfig classes"
+                    }
+                    if (entryNames.any { it.startsWith('me/shedaniel/') || it.startsWith('dev/architectury/') }) {
+                        failures << "Platform jar must not embed REI, Architectury or Cloth Config classes"
                     }
                 }
                 if (failures) {
@@ -214,6 +234,8 @@ subprojects {
         if (project.name in ['fabric', 'neoforge']) {
             dependsOn project(':jei').tasks.named('jar')
             from(zipTree(project(':jei').jar.archiveFile))
+            dependsOn project(':rei').tasks.named('jar')
+            from(zipTree(project(':rei').jar.archiveFile))
             duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         }
     }

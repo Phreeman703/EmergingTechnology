@@ -17,6 +17,7 @@ const apiBase = process.env.CURSEFORGE_API_BASE || 'https://minecraft.curseforge
 const gameVersion = process.env.CURSEFORGE_GAME_VERSION || '26.2';
 const manualRelease = process.env.CURSEFORGE_MANUAL_RELEASE !== 'false';
 const jeiRelation = { slug: 'jei', type: 'optionalDependency' };
+const reiRelation = { slug: 'roughly-enough-items', type: 'optionalDependency' };
 
 if (!/^\d+$/.test(projectId)) throw new Error('CURSEFORGE_PROJECT_ID must be numeric');
 if (tag !== `v${version}`) throw new Error(`Tag ${tag} does not match version ${version}`);
@@ -96,11 +97,11 @@ async function main() {
     try {
         for (const entry of [
             { platform: 'forge', loader: 'Forge', relations: [] },
-            { platform: 'neoforge', loader: 'NeoForge', relations: [jeiRelation] },
+            { platform: 'neoforge', loader: 'NeoForge', relations: [jeiRelation, reiRelation] },
             {
                 platform: 'fabric',
                 loader: 'Fabric',
-                relations: [{ slug: 'fabric-api', type: 'requiredDependency' }, jeiRelation],
+                relations: [{ slug: 'fabric-api', type: 'requiredDependency' }, jeiRelation, reiRelation],
             },
         ]) {
             const receiptName = `curseforge-${entry.platform}-${version}.json`;

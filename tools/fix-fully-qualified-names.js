@@ -10,7 +10,7 @@
 // - package/import declaration lines are skipped;
 // - a FQN is only matched when the last segment starts uppercase (the class)
 //   and the chain starts from a known package root (java/javax/net/com/io/
-//   org/dev);
+//   org/dev/team/me/mezz);
 // - if the file already imports the same simple name from a DIFFERENT FQN,
 //   the occurrence is left qualified (name collision) and reported;
 // - classes from the file's own package get no import (same package is
@@ -30,12 +30,13 @@ const CHECK_ONLY = process.argv.includes('--check');
 const ROOTS = [
   'common/src/main/java',
   'jei/src/main/java',
+  'rei/src/main/java',
   'forge/src/main/java',
   'neoforge/src/main/java',
   'fabric/src/main/java',
 ];
 
-const FQN_RE = /(?<![\w$.])(?:java|javax|net|com|io|org|dev|team|mezz)\.(?:[a-z_$][\w$]*\.)+[A-Z][\w$]*/g;
+const FQN_RE = /(?<![\w$.])(?:java|javax|net|com|io|org|dev|team|me|mezz)\.(?:[a-z_$][\w$]*\.)+[A-Z][\w$]*/g;
 
 /** Offsets-preserving mask: comments and string/char/text-block contents become spaces. */
 function maskLiterals(src) {

@@ -17,6 +17,7 @@ loom {
             sourceSet sourceSets.main
             sourceSet project(':common').sourceSets.main
             sourceSet project(':jei').sourceSets.main
+            sourceSet project(':rei').sourceSets.main
         }
     }
 }
@@ -39,8 +40,15 @@ dependencies {
     // Block supplier lambdas).
     compileOnly project(':common')
     compileOnly project(':jei')
+    compileOnly project(':rei')
+    compileOnly 'net.fabricmc:fabric-loader:0.20.1'
+    compileOnly 'me.shedaniel:RoughlyEnoughItems-api-neoforge:26.2.821'
     if (!project.hasProperty('etNoJei')) {
         runtimeOnly 'mezz.jei:jei-26.2-neoforge:30.48.0.244'
+    }
+    if (!project.hasProperty('etNoRei')) {
+        runtimeOnly 'me.shedaniel:RoughlyEnoughItems-neoforge:26.2.821'
+        runtimeOnly 'dev.architectury:architectury-neoforge:21.2.14'
     }
 }
 
@@ -80,9 +88,21 @@ tasks.register('embedJeiResources', Copy) {
     into sourceSets.main.output.resourcesDir
 }
 
+tasks.register('embedReiClasses', Copy) {
+    dependsOn project(':rei').tasks.named('compileJava')
+    from project(':rei').sourceSets.main.output.classesDirs
+    into sourceSets.main.java.classesDirectory
+}
+
+tasks.register('embedReiResources', Copy) {
+    dependsOn project(':rei').tasks.named('processResources')
+    from project(':rei').sourceSets.main.output.resourcesDir
+    into sourceSets.main.output.resourcesDir
+}
+
 // The embeds must run before compilation (a fresh copy in the default output
 // dir is byte-identical to the common jar, so javac sees no drift), before
 // jar packaging and before every dev run.
 tasks.matching { it.name in ['compileJava', 'processResources', 'jar', 'runGameTestServer', 'runClient', 'runServer'] }.configureEach {
-    dependsOn 'embedCommonClasses', 'embedCommonResources', 'embedJeiClasses', 'embedJeiResources'
+    dependsOn 'embedCommonClasses', 'embedCommonResources', 'embedJeiClasses', 'embedJeiResources', 'embedReiClasses', 'embedReiResources'
 }
