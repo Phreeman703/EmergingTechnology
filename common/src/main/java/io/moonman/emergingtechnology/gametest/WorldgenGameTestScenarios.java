@@ -6,15 +6,13 @@ import io.moonman.emergingtechnology.config.MultiloaderConfigSchema;
 import io.moonman.emergingtechnology.content.ContentBlocks;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.worldgen.PollutedKind;
-import io.moonman.emergingtechnology.worldgen.PollutedVeinConfig;
-import io.moonman.emergingtechnology.worldgen.PollutedWorldgen;
+import io.moonman.emergingtechnology.worldgen.PollutedVeinFeature;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -33,7 +31,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 // Batch 6: the polluted dirt/sand/gravel ore generation wiring. The placed
@@ -273,9 +270,7 @@ public final class WorldgenGameTestScenarios {
     }
 
     private static boolean placeOnce(WorldGenLevel level, ChunkGenerator generator, BlockPos origin, long seed) {
-        return PollutedWorldgen.POLLUTED_VEIN.place(new FeaturePlaceContext<>(
-            Optional.empty(), level, generator, RandomSource.create(seed), origin,
-            new PollutedVeinConfig(PollutedKind.DIRT)));
+        return new PollutedVeinFeature(PollutedKind.DIRT).place(level, generator, RandomSource.create(seed), origin);
     }
 
     private static int dirtPositions(GameTestHelper helper, int baseY) {
@@ -369,9 +364,7 @@ public final class WorldgenGameTestScenarios {
             }
         }
 
-        boolean placed = PollutedWorldgen.POLLUTED_VEIN.place(new FeaturePlaceContext<>(
-            Optional.empty(), level, generator, RandomSource.create(chosen), origin,
-            new PollutedVeinConfig(kind)));
+        boolean placed = new PollutedVeinFeature(kind).place(level, generator, RandomSource.create(chosen), origin);
         int found = kindPositions(helper, baseY, kind.pollutedBlock()).size();
         if (!placed || found == 0) {
             helper.fail(kind.configName() + " veins must generate with the restriction off (placed=" + placed
@@ -437,9 +430,8 @@ public final class WorldgenGameTestScenarios {
                 throw new UnsupportedOperationException(method.toString());
             });
 
-        boolean placed = PollutedWorldgen.POLLUTED_VEIN.place(new FeaturePlaceContext<>(
-            Optional.empty(), chunkGuard, generator, RandomSource.create(seed), placementOrigin,
-            new PollutedVeinConfig(PollutedKind.SAND)));
+        boolean placed = new PollutedVeinFeature(PollutedKind.SAND).place(
+            chunkGuard, generator, RandomSource.create(seed), placementOrigin);
         if (outsideAccess.get() != null) {
             helper.fail("Polluted vein accessed a block outside its placement chunk at " + outsideAccess.get()
                 + "; chunk min=" + chunkMinX + "," + chunkMinZ + ", boundary=" + (upper ? "upper" : "lower"));

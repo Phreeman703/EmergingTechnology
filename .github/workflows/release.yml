@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.release.outputs.version }}
+      minecraft_version: ${{ steps.release.outputs.minecraft_version }}
     permissions:
       contents: write
 
@@ -62,6 +63,9 @@ jobs:
           const match = gradle.match(/^\s*version\s*=\s*'([^']+)'/m);
           if (!match) throw new Error('Production version not found');
           const version = match[1];
+          const minecraftMatch = gradle.match(/^\s*def minecraftVersion = '([^']+)'/m);
+          if (!minecraftMatch) throw new Error('Minecraft version not found');
+          const minecraftVersion = minecraftMatch[1];
           const tag = process.env.RELEASE_TAG;
           if (tag !== `v${version}`) {
             throw new Error(`Tag ${tag} does not match production version ${version}`);
@@ -78,7 +82,7 @@ jobs:
           }
 
           const prerelease = /-(?:alpha|beta)(?:[.-]|$)/.test(version);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\nprerelease=${prerelease}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\nprerelease=${prerelease}\nminecraft_version=${minecraftVersion}\n`);
           JS
 
       - name: Create GitHub Release
@@ -143,6 +147,7 @@ jobs:
       CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
       CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
       CURSEFORGE_MANUAL_RELEASE: 'true'
+      CURSEFORGE_GAME_VERSION: ${{ needs.release.outputs.minecraft_version }}
     steps:
       - name: Check out publisher script
         uses: actions/checkout@v7
@@ -175,6 +180,7 @@ jobs:
       MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
       MODRINTH_STATUS: listed
       MODRINTH_UPDATE_EXISTING: 'true'
+      MODRINTH_GAME_VERSION: ${{ needs.release.outputs.minecraft_version }}
     steps:
       - name: Check out publisher script
         uses: actions/checkout@v7

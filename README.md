@@ -1,6 +1,6 @@
-# Emerging Technology — Minecraft 26.2
+# Emerging Technology — Minecraft 26.3
 
-An unofficial port of **Emerging Technology by MoonManModding** from Minecraft 1.12.2 to Minecraft 26.2.
+An unofficial port of **Emerging Technology by MoonManModding** from Minecraft 1.12.2 to Minecraft 26.3.
 
 - Original mod: [MoonManModding/EmergingTechnology](https://github.com/MoonManModding/EmergingTechnology) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/emerging-technology-hydroponics)
 - Original author: MoonManModding. The MIT License and `Copyright (c) 2019 MoonManModding` are preserved unchanged — see [LICENSE](LICENSE).
@@ -17,30 +17,30 @@ An unofficial port of **Emerging Technology by MoonManModding** from Minecraft 1
 - Separate production JARs for Forge, NeoForge and Fabric.
 - Optional Just Enough Items and Roughly Enough Items integrations with 15 machine recipe categories on NeoForge and Fabric.
 
-This repository tracks the Minecraft 26.2 release line.
+This repository tracks the Minecraft 26.3 release line.
 
 ## Requirements
 
-- Minecraft 26.2
+- Minecraft 26.3
 - Java 25
 - One of:
-  - Forge 26.2-65.1.6
-  - NeoForge 26.2.0.93
+  - Forge 26.3-66.1.12
+  - NeoForge 26.3.0.119
   - Fabric Loader 0.20.1
-- For Fabric only: Fabric API 0.161.0+26.2 and TeamReborn Energy 5.0.0
+- For Fabric only: Fabric API 0.169.0+26.3 and TeamReborn Energy 5.0.0
 - Optional client integrations on NeoForge or Fabric:
-  - JEI 30.48.0.244 with the MezzConfig build required by JEI.
-  - REI 26.2.821 with its Architectury API and Cloth Config dependencies. For NeoForge 26.2.0.93, use Architectury API 21.2.14 or newer.
+  - JEI 31.25.0.136 with the MezzConfig build required by JEI.
+  - REI 26.3.825 with its Architectury API and Cloth Config dependencies. For NeoForge, use Architectury API 22.1.7 or newer.
 
 Architectury API is not required by Emerging Technology itself or by JEI-only setups.
 
 ## Installation
 
-1. Install Java 25, Minecraft 26.2 and the loader matching your JAR.
+1. Install Java 25, Minecraft 26.3 and the loader matching your JAR.
 2. Download or build the JAR for that loader. The filename includes `forge`, `neoforge` or `fabric`.
 3. Place only that JAR in the Minecraft `mods` directory.
 4. For Fabric, also install compatible Fabric API and TeamReborn Energy builds.
-5. For optional recipe viewers on NeoForge or Fabric, install JEI with MezzConfig and/or REI with Architectury API and Cloth Config. Neither viewer is required to run Emerging Technology. For NeoForge REI, select Architectury API 21.2.14 or newer.
+5. For optional recipe viewers on NeoForge or Fabric, install JEI with MezzConfig and/or REI with Architectury API and Cloth Config. Neither viewer is required to run Emerging Technology. For NeoForge REI, select Architectury API 22.1.7 or newer.
 6. Start the game and check the mod list before loading a world.
 
 JARs are written to `forge/build/libs/`, `neoforge/build/libs/` and `fabric/build/libs/` when building from source. Do not install `-sources` or `-javadoc` artifacts.
@@ -98,7 +98,7 @@ node tools/check-recipes.js
 - Russian and Ukrainian translations by **Smollet777** and **TigrKill**.
 - Suggestions by **DevTimur** and the Discord community.
 - Chinese translations and support by **hei_hun**.
-- Minecraft 26.2 port by **Phreeman**.
+- Minecraft 26.3 port by **Phreeman**.
 
 ## License
 

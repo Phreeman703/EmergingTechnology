@@ -86,10 +86,8 @@ public final class MachineHooks {
     public static BiFunction<BlockPos, BlockState, OptimiserBlockEntity> OPTIMISER_BLOCK_ENTITY_FACTORY =
         (pos, state) -> new OptimiserBlockEntity(pos, state);
 
-    // Furnace fuel items: getBurnTime is a Forge/NeoForge item extension, so
-    // the loader modules swap in subclasses (biomass 1600, shredded plant
-    // 800 — stable values); Fabric registers fuel values through the
-    // FuelValueEvents build callback instead.
+    // Furnace fuel items: loader modules install factories for the stable
+    // burn times (biomass 1600, shredded plant 800).
     public static BiFunction<BlockPos, BlockState, FabricatorBlockEntity> FABRICATOR_BLOCK_ENTITY_FACTORY =
         (pos, state) -> new FabricatorBlockEntity(pos, state);
     public static BiFunction<BlockPos, BlockState, BioreactorBlockEntity> BIOREACTOR_BLOCK_ENTITY_FACTORY =

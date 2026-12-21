@@ -207,7 +207,7 @@ public final class MachineDisplayRecipeFactory {
     }
 
     public static boolean isSmeltingDisplay(FurnaceRecipeDisplay display) {
-        ContextMap context = new ContextMap.Builder().create(SlotDisplayContext.CONTEXT);
+        ContextMap context = ContextMap.builder().buildAndValidate(SlotDisplayContext.CONTEXT);
         return display.craftingStation().resolveForStacks(context).stream().anyMatch(stack -> stack.is(Items.FURNACE));
     }
 

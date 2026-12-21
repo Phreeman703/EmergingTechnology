@@ -3,6 +3,7 @@ package io.moonman.emergingtechnology.fluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
@@ -19,7 +20,7 @@ public class StillFluid extends Fluid {
 
     @Override
     public Item getBucket() {
-        return null;
+        return Items.AIR;
     }
 
     @Override

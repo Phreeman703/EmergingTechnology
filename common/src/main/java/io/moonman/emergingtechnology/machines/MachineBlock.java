@@ -47,7 +47,7 @@ public abstract class MachineBlock extends Block implements EntityBlock {
 
     @SuppressWarnings("this-escape") // vanilla block idiom: registerDefaultState only stores the default-state field; nothing overrides it in this hierarchy
     protected MachineBlock(Properties properties) {
-        super(properties.noOcclusion().pushReaction(PushReaction.BLOCK));
+        super(properties.noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
         this.registerDefaultState(this.stateDefinition.any());
     }
 

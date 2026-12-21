@@ -3,14 +3,16 @@ package io.moonman.emergingtechnology.worldgen;
 import io.moonman.emergingtechnology.config.MachineConfig;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 
 /**
  * Configurable polluted-vein feature: every generation rule — the generate
@@ -25,25 +27,39 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
  * target block, like the original's WorldGenMinable matcher. The walk never
  * accesses blocks outside the placement chunk.
  */
-public class PollutedVeinFeature extends Feature<PollutedVeinConfig> {
+public class PollutedVeinFeature implements Feature {
 
-    public PollutedVeinFeature(Codec<PollutedVeinConfig> codec) {
-        super(codec);
+    public static final MapCodec<PollutedVeinFeature> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
+        .group(Codec.STRING.fieldOf("kind").forGetter(PollutedVeinFeature::configName))
+        .apply(instance, PollutedVeinFeature::byName));
+
+    private final PollutedKind kind;
+
+    public PollutedVeinFeature(PollutedKind kind) {
+        this.kind = kind;
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<PollutedVeinConfig> context) {
+    public MapCodec<PollutedVeinFeature> codec() {
+        return CODEC;
+    }
+
+    private String configName() {
+        return this.kind.configName();
+    }
+
+    private static PollutedVeinFeature byName(String name) {
+        return new PollutedVeinFeature(PollutedKind.byName(name));
+    }
+
+    @Override
+    public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         if (!MachineConfig.worldgenGenerateOverworld()) {
             return false;
         }
-        PollutedKind kind = context.config().kind();
-        if (!MachineConfig.worldgenGenerate(kind)) {
+        if (!MachineConfig.worldgenGenerate(this.kind)) {
             return false;
         }
-
-        WorldGenLevel level = context.level();
-        RandomSource random = context.random();
-        BlockPos origin = context.origin();
         ChunkPos generationChunk = ChunkPos.containing(origin);
         int chunkMinX = generationChunk.getMinBlockX();
         int chunkMinZ = generationChunk.getMinBlockZ();

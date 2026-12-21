@@ -48,6 +48,7 @@ import java.util.Set;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -58,15 +59,17 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CookingFuel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
-import net.fabricmc.fabric.api.registry.FuelValueEvents;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -113,13 +116,13 @@ public final class FabricPlatform {
                 BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id("nutrientblock")))
                     .noCollision().strength(100.0F).noLootTable()
-                    .pushReaction(PushReaction.DESTROY)));
+                    .pushReaction(PushReaction.POPPED)));
         Registry.register(BuiltInRegistries.BLOCK, id("carbondioxideblock"),
             new FluidSourceBlock(CARBON_DIOXIDE_SOURCE,
                 BlockBehaviour.Properties.of()
                     .setId(ResourceKey.create(Registries.BLOCK, id("carbondioxideblock")))
                     .noCollision().strength(100.0F).noLootTable()
-                    .pushReaction(PushReaction.DESTROY)));
+                    .pushReaction(PushReaction.POPPED)));
 
         // Batch 1 base content: ordered registration loop over the common
         // entries (blocks first, then their items). Instances are created on
@@ -815,13 +818,22 @@ public final class FabricPlatform {
         return scrubberMenuTypeInstance;
     }
 
-    // Furnace fuel (stable getBurnTime values): Fabric has no item extension,
-    // the values register through the FuelValueEvents build callback.
     public static void registerFuelValues() {
-        FuelValueEvents.BUILD.register((builder, context) -> {
-            builder.add(MachineContent.BIOMASS_ITEM, 1600);
-            builder.add(ContentItems.SHREDDED_PLANT, 800);
-        });
+        MachineHooks.BIOMASS_ITEM_FACTORY = FabricPlatform::biomass;
+        MachineHooks.SHREDDED_PLANT_ITEM_FACTORY = FabricPlatform::shreddedPlant;
+    }
+
+    private static Item biomass(Item.Properties properties) {
+        return cookingFuel(properties, 1600);
+    }
+
+    private static Item shreddedPlant(Item.Properties properties) {
+        return cookingFuel(properties, 800);
+    }
+
+    private static Item cookingFuel(Item.Properties properties, int burnTime) {
+        return new Item(properties.component(DataComponents.COOKING_FUEL,
+            new CookingFuel(new ResolvableInt.Constant(burnTime), new ResolvableFloat.Constant(1.0F))));
     }
 
     public static Identifier id(String path) {

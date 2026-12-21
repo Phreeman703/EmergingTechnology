@@ -4,6 +4,7 @@ import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -31,7 +32,7 @@ public class DrinkItem extends FoodItem {
         if (!level.isClientSide() && entity instanceof Player player && !player.isCreative()) {
             ItemStack bottle = new ItemStack(this.bottleItem.get());
             if (!player.getInventory().add(bottle)) {
-                player.drop(bottle, false);
+                player.drop(bottle, false, Prediction.SERVER_ONLY);
             }
         }
         return result;

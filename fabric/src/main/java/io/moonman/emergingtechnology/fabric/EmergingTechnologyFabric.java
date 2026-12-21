@@ -52,7 +52,7 @@ public final class EmergingTechnologyFabric implements ModInitializer {
         TagKey.create(Registries.BIOME, Identifier.withDefaultNamespace("is_overworld"));
 
     private static void registerPollutedOres() {
-        Registry.register(BuiltInRegistries.FEATURE,
+        Registry.register(BuiltInRegistries.FEATURE_TYPE,
             Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, PollutedWorldgen.FEATURE_PATH),
             PollutedWorldgen.POLLUTED_VEIN);
         BiomeModifications.addFeature(

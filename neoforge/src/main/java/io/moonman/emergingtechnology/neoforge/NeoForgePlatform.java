@@ -70,6 +70,8 @@ import io.moonman.emergingtechnology.worldgen.PollutedWorldgen;
 
 import java.util.Set;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -114,8 +116,8 @@ public final class NeoForgePlatform {
         DeferredRegister.create(Registries.MENU, MachineContent.MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
         DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MachineContent.MOD_ID);
-    private static final DeferredRegister<Feature<?>> WORLDGEN_FEATURES =
-        DeferredRegister.create(Registries.FEATURE, MachineContent.MOD_ID);
+    private static final DeferredRegister<MapCodec<? extends Feature>> WORLDGEN_FEATURES =
+        DeferredRegister.create(Registries.FEATURE_TYPE, MachineContent.MOD_ID);
 
     // The nutrient fluid objects behind the common tank identifier. The
     // slice never places them in the world; plain source fluids cover the
@@ -133,14 +135,14 @@ public final class NeoForgePlatform {
                 .setId(ResourceKey.create(Registries.BLOCK,
                     Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "nutrientblock")))
                 .noCollision().strength(100.0F).noLootTable()
-                .pushReaction(PushReaction.DESTROY)));
+                .pushReaction(PushReaction.POPPED)));
     private static final DeferredHolder<Block, Block> CARBON_DIOXIDE_BLOCK =
         BLOCKS.register("carbondioxideblock", () -> new FluidSourceBlock(
             CARBON_DIOXIDE_SOURCE.get(), BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK,
                     Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "carbondioxideblock")))
                 .noCollision().strength(100.0F).noLootTable()
-                .pushReaction(PushReaction.DESTROY)));
+                .pushReaction(PushReaction.POPPED)));
 
     private static final DeferredHolder<Block, Block> ADAPTER_PROBE_BLOCK =
         BLOCKS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> AdapterProbeContent.ADAPTER_PROBE_BLOCK);
@@ -766,7 +768,7 @@ public final class NeoForgePlatform {
     private static final DeferredHolder<Item, Item> BATTERY_ITEM_HOLDER =
         ITEMS.register(MachineContent.BATTERY_PATH, () -> MachineContent.BATTERY_ITEM);
 
-    private static final DeferredHolder<Feature<?>, Feature<?>> POLLUTED_VEIN_FEATURE =
+    private static final DeferredHolder<MapCodec<? extends Feature>, MapCodec<? extends Feature>> POLLUTED_VEIN_FEATURE =
         WORLDGEN_FEATURES.register(PollutedWorldgen.FEATURE_PATH, () -> PollutedWorldgen.POLLUTED_VEIN);
 
     private static final DeferredHolder<CreativeModeTab, CreativeModeTab> ADAPTER_TAB =
@@ -787,7 +789,7 @@ public final class NeoForgePlatform {
         // Plant adapter: the mixin survival hook asks for the grow bed block.
         PlantAdapterHooks.installBed(
             () -> MachineContent.HYDROPONIC_BLOCK);
-        // Furnace fuel (stable getBurnTime values): NeoForge item subclasses.
+        // Furnace fuel (stable burn times): NeoForge item factories.
         MachineHooks.BIOMASS_ITEM_FACTORY = NeoForgeFuelItems::biomass;
         MachineHooks.SHREDDED_PLANT_ITEM_FACTORY = NeoForgeFuelItems::shreddedPlant;
         BLOCKS.register(modEventBus);
@@ -800,7 +802,7 @@ public final class NeoForgePlatform {
         NeoForgeFluids.FLUIDS.register(modEventBus);
         modEventBus.addListener(NeoForgePlatform::onRegisterCapabilities);
         modEventBus.addListener(NeoForgeFluids::onRegisterFluidModels);
-        modContainer.registerConfig(ModConfig.Type.COMMON, NeoForgeConfigAdapter.SPEC,
+        modContainer.registerConfig(ModConfig.Type.LOCAL, NeoForgeConfigAdapter.SPEC,
             "emergingtechnology-adapter.toml");
 
         // Machine config comes through the same adapter schema; machines read
