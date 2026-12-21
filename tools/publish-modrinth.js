@@ -98,7 +98,7 @@ async function upload(loader, jar, dependencies) {
 
 async function updateExistingVersion(temp, tag, receiptName, versionStatus) {
     const existingDir = path.join(temp, `${receiptName}-existing`);
-    gh(['release', 'download', tag, receiptName, '--repo', repository, '--dir', existingDir]);
+    gh(['release', 'download', tag, '--pattern', receiptName, '--repo', repository, '--dir', existingDir]);
     const receiptPath = path.join(existingDir, receiptName);
     const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
     if (receipt.status === versionStatus) {
