@@ -1,3 +1,13 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.google.googlejavaformat:google-java-format:1.24.0'
+        classpath 'com.google.guava:guava:33.6.0-jre'
+    }
+}
+
 plugins {
     id 'base'
     id 'dev.architectury.loom-no-remap' version '1.17.493' apply false

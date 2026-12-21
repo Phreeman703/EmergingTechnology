@@ -27,13 +27,13 @@ jobs:
         include:
           - platform: forge
             game-test-task: :forge:runGameTestServer
-            expected-tests: 82
+            expected-tests: 83
           - platform: neoforge
             game-test-task: :neoforge:runGameTestServer
-            expected-tests: 84
+            expected-tests: 85
           - platform: fabric
             game-test-task: :fabric:runGameTestServer
-            expected-tests: 87
+            expected-tests: 88
 
     steps:
       - name: Check out repository

@@ -2,12 +2,16 @@ package io.moonman.emergingtechnology.gametest;
 
 import io.moonman.emergingtechnology.NbtKeys;
 import io.moonman.emergingtechnology.content.MachineContent;
+import io.moonman.emergingtechnology.machines.EnergyNetwork;
 import io.moonman.emergingtechnology.machines.battery.BatteryBlock;
 import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
 import io.moonman.emergingtechnology.machines.generators.GeneratorBlockEntity;
 import io.moonman.emergingtechnology.machines.generators.PiezoelectricBlockEntity;
 import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
 import io.moonman.emergingtechnology.menu.MachineMenu;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -85,6 +89,82 @@ public final class GeneratorGameTestScenarios {
             return;
         }
         helper.succeed();
+    }
+
+    public static void verifySolarGlassArrayNetwork(GameTestHelper helper) {
+        String failures = verifyArrayDirection(helper, new BlockPos(0, 2, 0), new BlockPos(1, 1, 0), "bottom")
+            + verifyArrayDirection(helper, new BlockPos(0, 2, 10), new BlockPos(1, 5, 10), "top")
+            + verifyArrayDirection(helper, new BlockPos(0, 2, 20), new BlockPos(3, 2, 20), "side")
+            + verifyBatteryDirection(helper);
+        if (!failures.isEmpty()) {
+            helper.fail(failures);
+            return;
+        }
+        helper.succeed();
+    }
+
+    private static String verifyArrayDirection(GameTestHelper helper, BlockPos origin, BlockPos consumerPos,
+        String direction) {
+        GameTestBounds.require(helper, origin.offset(-1, -1, 0), origin.offset(3, 3, 0));
+        helper.setBlock(consumerPos, MachineContent.INJECTOR_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(consumerPos)) instanceof InjectorBlockEntity consumer)) {
+            return "Array consumer missing for " + direction + "; ";
+        }
+        List<GeneratorBlockEntity> generators = new ArrayList<>();
+        for (int x = 0; x < 3; x++) {
+            for (int y = 0; y < 3; y++) {
+                BlockPos pos = origin.offset(x, y, 0);
+                helper.setBlock(pos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+                if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof GeneratorBlockEntity generator)) {
+                    return "Array generator missing for " + direction + " at " + pos + "; ";
+                }
+                generators.add(generator);
+            }
+        }
+        for (int cycle = 0; cycle < 10; cycle++) {
+            for (GeneratorBlockEntity generator : generators) {
+                generator.energyStorage().receive(25, false);
+                EnergyNetwork.pushEnergy(helper.getLevel(), generator.getBlockPos(), generator.energyStorage());
+            }
+        }
+        int remaining = generators.stream().mapToInt(generator -> generator.energyStorage().getStored()).sum();
+        if (consumer.getEnergy() != 2250 || remaining != 0) {
+            return "Array " + direction + " after 10 cycles: consumer=" + consumer.getEnergy()
+                + ", remaining=" + remaining + "; ";
+        }
+        return "";
+    }
+
+    private static String verifyBatteryDirection(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(0, 2, 30);
+        BlockPos sourcePos = origin.offset(0, 2, 0);
+        BlockPos batteryPos = origin.offset(3, 0, 0);
+        GameTestBounds.require(helper, origin, origin.offset(3, 2, 0));
+        for (int x = 0; x < 3; x++) {
+            for (int y = 0; y < 3; y++) {
+                helper.setBlock(origin.offset(x, y, 0), MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+            }
+        }
+        helper.setBlock(batteryPos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(sourcePos)) instanceof GeneratorBlockEntity source)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(batteryPos)) instanceof BatteryBlockEntity battery)) {
+            return "Battery direction fixture missing; ";
+        }
+        source.energyStorage().setStored(500);
+        EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+        if (battery.energyStorage().getStored() != 0 || source.energyStorage().getStored() != 500) {
+            return "Battery WEST OUTPUT accepted energy: battery=" + battery.energyStorage().getStored()
+                + ", source=" + source.energyStorage().getStored() + "; ";
+        }
+        if (!battery.clickMenuButton(11)) {
+            return "Battery WEST INPUT button failed; ";
+        }
+        EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+        if (battery.energyStorage().getStored() != 500 || source.energyStorage().getStored() != 0) {
+            return "Battery WEST INPUT transfer mismatch: battery=" + battery.energyStorage().getStored()
+                + ", source=" + source.energyStorage().getStored() + "; ";
+        }
+        return "";
     }
 
     // Battery spread: a charged battery distributes into the adjacent consumer

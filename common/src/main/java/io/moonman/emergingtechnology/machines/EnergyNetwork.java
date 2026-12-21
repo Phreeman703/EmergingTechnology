@@ -2,14 +2,18 @@ package io.moonman.emergingtechnology.machines;
 
 import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
-// Energy network walk: a generator pushes energy along chains of generator
-// machines into the first non-generator consumer per direction.
-// Ported from the stable EnergyNetworkHelper; the platform-specific receive
-// is injected through PlatformReceivers (capability lookups per loader).
+// Energy network walk: a generator pushes its stored energy to consumers
+// reachable through the connected generator network. Paths may turn at any
+// generator; the platform-specific receive is injected through
+// PlatformReceivers (capability lookups per loader).
 public final class EnergyNetwork {
 
     // Platform capability lookup: receives energy into the block entity at
@@ -25,30 +29,30 @@ public final class EnergyNetwork {
     }
 
     public static void pushEnergy(Level level, BlockPos origin, MachineEnergyStorage source) {
-        if (level == null) {
+        if (level == null || source.getStored() <= 0) {
             return;
         }
-        for (Direction facing : Direction.values()) {
 
-            BlockPos position = origin;
-            int count = 1;
+        ArrayDeque<BlockPos> pending = new ArrayDeque<>();
+        Set<BlockPos> visited = new HashSet<>();
+        pending.add(origin);
+        visited.add(origin);
 
-            while (true) {
-                BlockPos previousPosition = position;
-                position = origin.relative(facing, count);
-
-                if (isGeneratorAt(level, previousPosition) && !isGeneratorAt(level, position)) {
-                    pushToLastGenerator(level, previousPosition, source);
+        while (!pending.isEmpty() && source.getStored() > 0) {
+            BlockPos position = pending.removeFirst();
+            for (Direction facing : Direction.values()) {
+                BlockPos neighbour = position.relative(facing);
+                if (isGeneratorAt(level, neighbour)) {
+                    if (visited.add(neighbour)) {
+                        pending.addLast(neighbour);
+                    }
+                } else {
+                    pushToNeighbor(level, neighbour, facing.getOpposite(), source);
+                    if (source.getStored() <= 0) {
+                        return;
+                    }
                 }
-
-                if (!isGeneratorAt(level, position)) {
-                    break;
-                }
-
-                count++;
             }
-
-            pushToNeighbor(level, position, facing.getOpposite(), source);
         }
     }
 
@@ -65,13 +69,6 @@ public final class EnergyNetwork {
     private static boolean isGeneratorAt(Level level, BlockPos position) {
         return level.getBlockEntity(position) instanceof MachineBlockEntity machine
             && machine.isEnergyGenerator();
-    }
-
-    private static void pushToLastGenerator(Level level, BlockPos position, MachineEnergyStorage source) {
-        if (level.getBlockEntity(position) instanceof MachineBlockEntity machine && machine.isEnergyGenerator()) {
-            int pushed = machine.receiveNetworkedEnergy(source.getStored());
-            source.extract(pushed, false);
-        }
     }
 
     private static void pushToTile(Level level, BlockPos position, Direction facing, MachineEnergyStorage source) {

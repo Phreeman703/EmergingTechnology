@@ -31,6 +31,7 @@ public final class NeoForgeGeneratorGameTests {
         TEST_FUNCTIONS.register("gametests/test_generator_wind", () -> NeoForgeGeneratorGameTests::testGeneratorWind);
         TEST_FUNCTIONS.register("gametests/test_generator_tidal", () -> NeoForgeGeneratorGameTests::testGeneratorTidal);
         TEST_FUNCTIONS.register("gametests/test_generator_piezo", () -> NeoForgeGeneratorGameTests::testGeneratorPiezo);
+        TEST_FUNCTIONS.register("gametests/test_solar_glass_array_network", () -> NeoForgeGeneratorGameTests::testSolarGlassArrayNetwork);
         TEST_FUNCTIONS.register("gametests/test_battery_spread", () -> NeoForgeGeneratorGameTests::testBatterySpread);
         TEST_FUNCTIONS.register("gametests/test_battery_side_config", () -> NeoForgeGeneratorGameTests::testBatterySideConfig);
         TEST_FUNCTIONS.register("gametests/test_battery_menu", () -> NeoForgeGeneratorGameTests::testBatteryMenu);
@@ -71,6 +72,10 @@ public final class NeoForgeGeneratorGameTests {
             return;
         }
         GeneratorGameTestScenarios.verifyPiezoelectricStep(helper, piezo);
+    }
+
+    public static void testSolarGlassArrayNetwork(GameTestHelper helper) {
+        GeneratorGameTestScenarios.verifySolarGlassArrayNetwork(helper);
     }
 
     public static void testBatterySpread(GameTestHelper helper) {

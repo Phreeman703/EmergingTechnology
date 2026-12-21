@@ -85,6 +85,11 @@ public final class ForgeGeneratorGameTests {
     }
 
     @GameTest
+    public void testSolarGlassArrayNetwork(GameTestHelper helper) {
+        GeneratorGameTestScenarios.verifySolarGlassArrayNetwork(helper);
+    }
+
+    @GameTest
     public void testBatterySpread(GameTestHelper helper) {
         BlockPos batteryPos = new BlockPos(1, 1, 1);
         BlockPos consumerPos = new BlockPos(2, 1, 1);
