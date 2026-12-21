@@ -159,3 +159,34 @@ jobs:
 
       - name: Upload CurseForge files
         run: node tools/publish-curseforge.js
+
+  modrinth:
+    name: Upload Modrinth versions
+    needs: release
+    runs-on: ubuntu-latest
+    environment: modrinth
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      VERSION: ${{ needs.release.outputs.version }}
+      MODRINTH_API_TOKEN: ${{ secrets.MODRINTH_API_TOKEN }}
+      MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
+      MODRINTH_STATUS: draft
+    steps:
+      - name: Check out publisher script
+        uses: actions/checkout@v7
+        with:
+          # Manual recovery may publish an older tag; use the workflow commit for tooling.
+          ref: ${{ github.sha }}
+
+      - name: Download tested JARs
+        uses: actions/download-artifact@v7
+        with:
+          pattern: emergingtechnology-*
+          path: dist
+          merge-multiple: true
+
+      - name: Upload Modrinth versions
+        run: node tools/publish-modrinth.js
