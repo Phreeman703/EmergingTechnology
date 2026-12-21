@@ -2,11 +2,11 @@ package io.moonman.emergingtechnology.neoforge;
 
 import io.moonman.emergingtechnology.config.AdapterConfigSchema;
 import io.moonman.emergingtechnology.config.MultiloaderConfigSchema;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.gametest.AdapterGameTestScenarios;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
+import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
+import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
+import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -66,8 +66,8 @@ public final class NeoForgeAdapterGameTests {
     private NeoForgeAdapterGameTests() {
     }
 
-    private static AdapterProbeBlockEntity blockEntityAt(GameTestHelper helper, BlockPos pos) {
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
+    private static InjectorBlockEntity blockEntityAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof InjectorBlockEntity blockEntity)) {
             helper.fail("Adapter test block entity missing");
             return null;
         }
@@ -76,7 +76,7 @@ public final class NeoForgeAdapterGameTests {
 
     private static void resetBlockEntity(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, Blocks.AIR);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
     }
 
         public static void testAdapterConfigRanges(GameTestHelper helper) {
@@ -180,8 +180,8 @@ public final class NeoForgeAdapterGameTests {
 
 public static void testAdapterBlock(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
@@ -190,12 +190,12 @@ public static void testAdapterBlock(GameTestHelper helper) {
 
     public static void testAdapterItems(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.getItems());
+        AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.inventory());
         resetBlockEntity(helper, pos);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
@@ -209,9 +209,9 @@ public static void testAdapterBlock(GameTestHelper helper) {
         }
         // Components must survive the adapter: ItemResource carries item +
         // data components and the handler must convert losslessly.
-        ItemStack named = new ItemStack(Items.GOLD_INGOT);
+        ItemStack named = new ItemStack(MachineContent.FERTILIZER_ITEM);
         named.set(DataComponents.CUSTOM_NAME,
-            Component.literal("adapter-probe"));
+            Component.literal("injector"));
         int namedInserted;
         try (Transaction tx =
                  Transaction.openRoot()) {
@@ -219,23 +219,23 @@ public static void testAdapterBlock(GameTestHelper helper) {
             tx.commit();
         }
         if (namedInserted != 3
-            || !Component.literal("adapter-probe").equals(
-                blockEntity.getItems().getStackInSlot(0).get(DataComponents.CUSTOM_NAME))) {
+            || !Component.literal("injector").equals(
+                blockEntity.inventory().getStackInSlot(0).get(DataComponents.CUSTOM_NAME))) {
             helper.fail("NeoForge item adapter must preserve item components");
             return;
         }
-        ItemStack extractedBack;
         try (Transaction tx =
                  Transaction.openRoot()) {
-            if (items.extract(0, ItemResource.of(named), 2, tx) != 2) {
-                helper.fail("NeoForge item adapter extract failed");
+            if (items.extract(0, ItemResource.of(named), 2, tx) != 0) {
+                helper.fail("NeoForge automation must reject extraction from the Injector input slot");
                 return;
             }
             tx.commit();
         }
-        extractedBack = blockEntity.getItems().getStackInSlot(0);
+        blockEntity.inventory().extract(0, 2, false);
+        ItemStack extractedBack = blockEntity.inventory().getStackInSlot(0);
         if (extractedBack.getCount() != 1
-            || !Component.literal("adapter-probe").equals(
+            || !Component.literal("injector").equals(
                 extractedBack.get(DataComponents.CUSTOM_NAME))) {
             helper.fail("NeoForge item adapter must keep components on extract");
             return;
@@ -251,8 +251,8 @@ public static void testAdapterBlock(GameTestHelper helper) {
             helper.fail("Item capability missing after reset");
             return;
         }
-        int inserted = items.insert(0, ItemResource.of(new ItemStack(Items.GOLD_INGOT)), 20, null);
-        if (inserted != 20 || blockEntity.getItems().getStackInSlot(0).getCount() != 20) {
+        int inserted = items.insert(0, ItemResource.of(new ItemStack(MachineContent.FERTILIZER_ITEM)), 20, null);
+        if (inserted != 20 || blockEntity.inventory().getStackInSlot(0).getCount() != 20) {
             helper.fail("NeoForge item adapter insert failed");
             return;
         }
@@ -265,35 +265,33 @@ public static void testAdapterBlock(GameTestHelper helper) {
 
     public static void testAdapterEnergy(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity blockEntity)) {
+            helper.fail("Battery block entity missing");
             return;
         }
-        AdapterGameTestScenarios.verifyEnergySimCommitAbort(helper, blockEntity.getEnergy());
-        resetBlockEntity(helper, pos);
-        blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        AdapterGameTestScenarios.verifyEnergySimCommitAbort(helper, blockEntity.energyStorage());
+        helper.setBlock(pos, Blocks.AIR);
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity resetEntity)) {
+            helper.fail("Battery block entity missing after reset");
             return;
         }
+        blockEntity = resetEntity;
         EnergyHandler energy = Capabilities.Energy.BLOCK.getCapability(helper.getLevel(),
-            helper.absolutePos(pos), helper.getLevel().getBlockState(helper.absolutePos(pos)), blockEntity, Direction.UP);
+            helper.absolutePos(pos), helper.getLevel().getBlockState(helper.absolutePos(pos)), blockEntity, Direction.NORTH);
         if (energy == null) {
             helper.fail("Energy capability missing");
             return;
         }
-        // Simulate: an aborted transaction must leave the storage untouched.
-        // Mid-transaction the change is applied optimistically; the assertion
-        // moves AFTER the close, where abort must have restored the state.
         long simulated;
         try (Transaction txSim = Transaction.openRoot()) {
             simulated = energy.insert(50_000, txSim);
         }
-        if (simulated != 50_000 || blockEntity.getEnergy().getStored() != 0) {
+        if (simulated != 50_000 || blockEntity.energyStorage().getStored() != 0) {
             helper.fail("NeoForge energy adapter simulate failed");
             return;
         }
-        // Commit: a committed transaction must persist the change.
         try (Transaction txCommit = Transaction.openRoot()) {
             if (energy.insert(50_000, txCommit) != 50_000) {
                 helper.fail("NeoForge energy adapter transaction insert failed");
@@ -301,20 +299,18 @@ public static void testAdapterBlock(GameTestHelper helper) {
             }
             txCommit.commit();
         }
-        if (blockEntity.getEnergy().getStored() != 50_000) {
+        if (blockEntity.energyStorage().getStored() != 50_000) {
             helper.fail("NeoForge energy adapter commit must persist the change");
             return;
         }
-        // Abort: a closed-but-uncommitted transaction must roll back.
         try (Transaction txAbort = Transaction.openRoot()) {
             energy.insert(20_000, txAbort);
         }
-        if (blockEntity.getEnergy().getStored() != 50_000) {
+        if (blockEntity.energyStorage().getStored() != 50_000) {
             helper.fail("NeoForge energy adapter abort must roll back");
             return;
         }
-        // Direct (null context) call applies immediately.
-        if (energy.insert(50_000, null) != 50_000 || blockEntity.getEnergy().getStored() != 100_000) {
+        if (energy.insert(50_000, null) != 50_000 || blockEntity.energyStorage().getStored() != 100_000) {
             helper.fail("NeoForge energy adapter direct insert failed");
             return;
         }
@@ -323,12 +319,12 @@ public static void testAdapterBlock(GameTestHelper helper) {
 
     public static void testAdapterFluid(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.getTank());
+        AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.fluidTanks()[1]);
         resetBlockEntity(helper, pos);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
@@ -341,33 +337,34 @@ public static void testAdapterBlock(GameTestHelper helper) {
             return;
         }
         FluidResource water = FluidResource.of(Fluids.WATER);
+        FluidResource nutrient = FluidResource.of(NeoForgeFluids.NUTRIENT_SOURCE.get());
         int filled = tank.insert(0, water, 1000, null);
-        if (filled != 1000 || blockEntity.getTank().getStoredMb() != 1000) {
-            helper.fail("NeoForge fluid adapter fill failed");
+        if (filled != 1000 || blockEntity.getWater() != 1000) {
+            helper.fail("NeoForge injector water input failed");
             return;
         }
-        int drained = tank.extract(0, water, 400, null);
-        if (drained != 400 || blockEntity.getTank().getStoredMb() != 600) {
-            helper.fail("NeoForge fluid adapter drain failed");
+        blockEntity.fillNutrient(1000);
+        int drained = tank.extract(1, nutrient, 400, null);
+        if (drained != 400 || blockEntity.getNutrientFluid() != 600 || blockEntity.getWater() != 1000) {
+            helper.fail("NeoForge injector nutrient output must use the output tank");
             return;
         }
-        // Transaction commit must persist, abort must roll back.
         try (Transaction txCommit = Transaction.openRoot()) {
             if (tank.insert(0, water, 300, txCommit) != 300) {
-                helper.fail("NeoForge fluid adapter transaction fill failed");
+                helper.fail("NeoForge injector transaction water input failed");
                 return;
             }
             txCommit.commit();
         }
-        if (blockEntity.getTank().getStoredMb() != 900) {
-            helper.fail("NeoForge fluid adapter commit must persist the change");
+        if (blockEntity.getWater() != 1300) {
+            helper.fail("NeoForge injector commit must persist the water input");
             return;
         }
         try (Transaction txAbort = Transaction.openRoot()) {
-            tank.extract(0, water, 300, txAbort);
+            tank.extract(1, nutrient, 300, txAbort);
         }
-        if (blockEntity.getTank().getStoredMb() != 900) {
-            helper.fail("NeoForge fluid adapter abort must roll back");
+        if (blockEntity.getNutrientFluid() != 600) {
+            helper.fail("NeoForge injector abort must restore the nutrient output");
             return;
         }
         for (var fluid : List.of(NeoForgeFluids.NUTRIENT_SOURCE, NeoForgeFluids.NUTRIENT_FLOWING,
@@ -392,8 +389,8 @@ public static void testAdapterBlock(GameTestHelper helper) {
 
     public static void testAdapterSaveLoad(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
@@ -402,16 +399,16 @@ public static void testAdapterBlock(GameTestHelper helper) {
 
     public static void testAdapterMenu(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity blockEntity)) {
+            helper.fail("Battery block entity missing");
             return;
         }
-        blockEntity.getEnergy().receive(100_000, false);
+        blockEntity.energyStorage().setStored(100_000);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        AdapterProbeMenu menu = new AdapterProbeMenu(
-            NeoForgePlatform.adapterProbeMenuType(), 1, player.getInventory(), blockEntity);
+        MachineMenu menu = new MachineMenu(
+            MachineContent.BATTERY_MENU_TYPE, 1, player.getInventory(), blockEntity);
         AdapterGameTestScenarios.verifyMenuData(helper, menu);
-        AdapterGameTestScenarios.verifyMenuClientSync(helper, NeoForgePlatform.adapterProbeMenuType());
+        AdapterGameTestScenarios.verifyMenuClientSync(helper, MachineContent.BATTERY_MENU_TYPE);
     }
 }

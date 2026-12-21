@@ -80,7 +80,6 @@ import com.google.gson.JsonParser;
 
 public final class RegressionGameTestScenarios {
 
-    private static final String ADAPTER_PROBE_KEY = "block.emergingtechnology.adapter_probe";
     private static final String ADAPTER_GROUP_KEY = "itemGroup.emergingtechnology.adapter";
     private static final String LANG_ROOT = "/assets/emergingtechnology/lang/";
 
@@ -843,7 +842,6 @@ public final class RegressionGameTestScenarios {
             return;
         }
         Set<String> expected = new HashSet<>(english);
-        expected.remove(ADAPTER_PROBE_KEY);
         expected.remove(ADAPTER_GROUP_KEY);
         for (String locale : locales) {
             Set<String> keys = readLocale(helper, locale);

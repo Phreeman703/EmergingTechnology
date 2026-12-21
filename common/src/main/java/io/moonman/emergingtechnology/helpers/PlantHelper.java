@@ -23,8 +23,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Plant helpers for the CO2 Diffuser and the Hydroponic Grow Light.
- * Minimal port of the 1.12.2 original (the parts needed by the batch 4b
- * machines; the rest arrives with the hydroponics stage 3d).
+ * Plant interactions shared by the machine implementations.
  * Note: the Forge IPlantable contract has no vanilla/common equivalent, so
  * plant detection uses the bonemeal contract plus the generic "age"
  * property marker (sugar cane, nether wart and cactus grow by AGE states

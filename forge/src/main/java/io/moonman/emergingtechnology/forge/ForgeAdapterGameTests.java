@@ -2,11 +2,11 @@ package io.moonman.emergingtechnology.forge;
 
 import io.moonman.emergingtechnology.config.AdapterConfigSchema;
 import io.moonman.emergingtechnology.config.MultiloaderConfigSchema;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.gametest.AdapterGameTestScenarios;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
+import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
+import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
+import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,7 +62,7 @@ public final class ForgeAdapterGameTests {
     @GameTest
     public void testAdapterBlock(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
         // Presence/type check only: the scenario asserts the block itself.
         blockEntityAt(helper, pos);
         AdapterGameTestScenarios.verifyBlock(helper);
@@ -71,30 +71,30 @@ public final class ForgeAdapterGameTests {
     @GameTest
     public void testAdapterItems(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.getItems());
+        AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.inventory());
         // The main scenario leaves the input slot occupied; the component
         // round-trip needs an empty machine.
         helper.setBlock(pos, Blocks.AIR);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyItemComponentRoundTrip(helper, blockEntity.getItems());
+        AdapterGameTestScenarios.verifyItemComponentRoundTrip(helper, blockEntity.inventory());
         helper.setBlock(pos, Blocks.AIR);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
         IItemHandler items = itemCapability(helper, blockEntity);
-        ItemStack rest = items.insertItem(0, new ItemStack(Items.GOLD_INGOT, 20), false);
-        if (!rest.isEmpty() || blockEntity.getItems().getStackInSlot(0).getCount() != 20) {
+        ItemStack rest = items.insertItem(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 20), false);
+        if (!rest.isEmpty() || blockEntity.inventory().getStackInSlot(0).getCount() != 20) {
             helper.fail("Forge item adapter insert failed");
             return;
         }
@@ -108,26 +108,27 @@ public final class ForgeAdapterGameTests {
     @GameTest
     public void testAdapterEnergy(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity blockEntity)) {
+            helper.fail("Battery block entity missing");
             return;
         }
-        AdapterGameTestScenarios.verifyEnergySimCommitAbort(helper, blockEntity.getEnergy());
+        AdapterGameTestScenarios.verifyEnergySimCommitAbort(helper, blockEntity.energyStorage());
         helper.setBlock(pos, Blocks.AIR);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity resetEntity)) {
+            helper.fail("Battery block entity missing after reset");
             return;
         }
+        blockEntity = resetEntity;
         IEnergyStorage energy = energyCapability(helper, blockEntity);
         if (energy.receiveEnergy(50_000, true) != 50_000
-            || blockEntity.getEnergy().getStored() != 0) {
+            || blockEntity.energyStorage().getStored() != 0) {
             helper.fail("Forge energy adapter simulate failed");
             return;
         }
         if (energy.receiveEnergy(50_000, false) != 50_000
-            || blockEntity.getEnergy().getStored() != 50_000) {
+            || blockEntity.energyStorage().getStored() != 50_000) {
             helper.fail("Forge energy adapter commit failed");
             return;
         }
@@ -137,34 +138,33 @@ public final class ForgeAdapterGameTests {
     @GameTest
     public void testAdapterFluid(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.getTank());
+        AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.fluidTanks()[1]);
         helper.setBlock(pos, Blocks.AIR);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
         IFluidHandler tank = fluidCapability(helper, blockEntity);
         int filled = tank.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.EXECUTE);
-        if (filled != 1000 || blockEntity.getTank().getStoredMb() != 1000) {
-            helper.fail("Forge fluid adapter fill failed");
+        if (filled != 1000 || blockEntity.getWater() != 1000) {
+            helper.fail("Forge injector water input failed");
             return;
         }
+        blockEntity.fillNutrient(1000);
         FluidStack drained = tank.drain(400, IFluidHandler.FluidAction.EXECUTE);
-        if (drained.getAmount() != 400 || blockEntity.getTank().getStoredMb() != 600) {
-            helper.fail("Forge fluid adapter drain failed");
+        if (drained.getAmount() != 400 || blockEntity.getNutrientFluid() != 600 || blockEntity.getWater() != 1000) {
+            helper.fail("Forge injector nutrient output must use the output tank");
             return;
         }
-        // Full drain: the common tank clears its fluid id, the adapter must
-        // still report the drained fluid (regression: fluid was being lost).
         FluidStack all = tank.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-        if (all.getAmount() != 600 || blockEntity.getTank().getStoredMb() != 0) {
-            helper.fail("Forge fluid adapter full drain failed");
+        if (all.getAmount() != 600 || blockEntity.getNutrientFluid() != 0 || blockEntity.getWater() != 1000) {
+            helper.fail("Forge injector full nutrient drain failed");
             return;
         }
         helper.succeed();
@@ -251,8 +251,8 @@ public final class ForgeAdapterGameTests {
     @GameTest
     public void testAdapterSaveLoad(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
@@ -262,28 +262,28 @@ public final class ForgeAdapterGameTests {
     @GameTest
     public void testAdapterMenu(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity blockEntity)) {
+            helper.fail("Battery block entity missing");
             return;
         }
-        blockEntity.getEnergy().receive(100_000, false);
+        blockEntity.energyStorage().setStored(100_000);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        AdapterProbeMenu menu = new AdapterProbeMenu(
-            ForgePlatform.adapterProbeMenuType(), 1, player.getInventory(), blockEntity);
+        MachineMenu menu = new MachineMenu(
+            ForgePlatform.batteryMenuType(), 1, player.getInventory(), blockEntity);
         AdapterGameTestScenarios.verifyMenuData(helper, menu);
-        AdapterGameTestScenarios.verifyMenuClientSync(helper, ForgePlatform.adapterProbeMenuType());
+        AdapterGameTestScenarios.verifyMenuClientSync(helper, ForgePlatform.batteryMenuType());
     }
 
-    private static @Nullable AdapterProbeBlockEntity blockEntityAt(GameTestHelper helper, BlockPos pos) {
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
+    private static @Nullable InjectorBlockEntity blockEntityAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof InjectorBlockEntity blockEntity)) {
             helper.fail("Adapter test block entity missing");
             return null;
         }
         return blockEntity;
     }
 
-    private static IItemHandler itemCapability(GameTestHelper helper, AdapterProbeBlockEntity blockEntity) {
+    private static IItemHandler itemCapability(GameTestHelper helper, InjectorBlockEntity blockEntity) {
         IItemHandler handler = blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).resolve().orElse(null);
         if (handler == null) {
             helper.fail("Item capability missing");
@@ -292,8 +292,8 @@ public final class ForgeAdapterGameTests {
         return handler;
     }
 
-    private static IEnergyStorage energyCapability(GameTestHelper helper, AdapterProbeBlockEntity blockEntity) {
-        IEnergyStorage storage = blockEntity.getCapability(ForgeCapabilities.ENERGY, Direction.UP).resolve().orElse(null);
+    private static IEnergyStorage energyCapability(GameTestHelper helper, BatteryBlockEntity blockEntity) {
+        IEnergyStorage storage = blockEntity.getCapability(ForgeCapabilities.ENERGY, Direction.NORTH).resolve().orElse(null);
         if (storage == null) {
             helper.fail("Energy capability missing");
             return null;
@@ -301,7 +301,7 @@ public final class ForgeAdapterGameTests {
         return storage;
     }
 
-    private static IFluidHandler fluidCapability(GameTestHelper helper, AdapterProbeBlockEntity blockEntity) {
+    private static IFluidHandler fluidCapability(GameTestHelper helper, InjectorBlockEntity blockEntity) {
         IFluidHandler handler = blockEntity.getCapability(ForgeCapabilities.FLUID_HANDLER, Direction.UP).resolve().orElse(null);
         if (handler == null) {
             helper.fail("Fluid capability missing");

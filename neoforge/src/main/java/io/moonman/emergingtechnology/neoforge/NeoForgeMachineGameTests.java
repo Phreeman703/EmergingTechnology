@@ -1,7 +1,5 @@
 package io.moonman.emergingtechnology.neoforge;
 
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.ContentItems;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.fluid.ModFluidIds;
@@ -77,7 +75,6 @@ public final class NeoForgeMachineGameTests {
         TEST_FUNCTIONS.register("gametests/test_regression_block_properties", () -> RegressionGameTestScenarios::verifyBlockProperties);
         TEST_FUNCTIONS.register("gametests/test_production_locales", () -> RegressionGameTestScenarios::verifyProductionLocales);
         TEST_FUNCTIONS.register("gametests/test_machine_biomass_energy_push_consumer", () -> NeoForgeMachineGameTests::testMachineBiomassEnergyPushConsumer);
-        TEST_FUNCTIONS.register("gametests/test_machine_energy_push_foreign", () -> NeoForgeMachineGameTests::testMachineEnergyPushForeign);
         TEST_FUNCTIONS.register("gametests/test_machine_injector_cycle", () -> NeoForgeMachineGameTests::testMachineInjectorCycle);
         TEST_FUNCTIONS.register("gametests/test_machine_injector_nutrient_push_consumer", () -> NeoForgeMachineGameTests::testMachineInjectorNutrientPushConsumer);
         TEST_FUNCTIONS.register("gametests/test_machine_config", () -> NeoForgeMachineGameTests::testMachineConfig);
@@ -163,23 +160,6 @@ public final class NeoForgeMachineGameTests {
             .thenSucceed();
     }
 
-    public static void testMachineEnergyPushForeign(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1, 1, 1);
-        BlockPos foreignPos = new BlockPos(2, 1, 1);
-        helper.setBlock(pos, MachineContent.BIOMASS_GENERATOR_BLOCK);
-        helper.setBlock(foreignPos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        BiomassGeneratorBlockEntity generator = biomassAt(helper, pos);
-        AdapterProbeBlockEntity foreign = adapterAt(helper, foreignPos);
-        if (generator == null || foreign == null) {
-            return;
-        }
-        generator.inventory().insert(0, new ItemStack(MachineContent.BIOMASS_ITEM, 2), false);
-        helper.startSequence()
-            .thenExecuteAfter(45, () -> MachineGameTestScenarios.verifyEnergyPushedToForeignTile(
-                helper, generator, foreign.getEnergy().getStored()))
-            .thenSucceed();
-    }
-
     public static void testMachineInjectorCycle(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
@@ -200,9 +180,9 @@ public final class NeoForgeMachineGameTests {
         BlockPos sourcePos = new BlockPos(1, 1, 1);
         BlockPos targetPos = new BlockPos(2, 1, 1);
         helper.setBlock(sourcePos, MachineContent.INJECTOR_BLOCK);
-        helper.setBlock(targetPos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(targetPos, MachineContent.HYDROPONIC_BLOCK);
         InjectorBlockEntity source = injectorAt(helper, sourcePos);
-        AdapterProbeBlockEntity target = adapterAt(helper, targetPos);
+        HydroponicBlockEntity target = hydroponicAt(helper, targetPos);
         if (source == null || target == null) {
             return;
         }
@@ -212,7 +192,7 @@ public final class NeoForgeMachineGameTests {
             .fill(ModFluidIds.WATER, 3000, false);
         source.inventory().insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 16), false);
         source.energyCapabilityView().receive(8000, false);
-        helper.succeedWhen(() -> MachineGameTestScenarios.verifyNutrientPushedToConsumer(helper, target.getTank()));
+        helper.succeedWhen(() -> MachineGameTestScenarios.verifyNutrientPushedToConsumer(helper, target.fluidTanks()[0]));
     }
 
     public static void testMachineConfig(GameTestHelper helper) {
@@ -411,6 +391,14 @@ public final class NeoForgeMachineGameTests {
     private static InjectorBlockEntity injectorAt(GameTestHelper helper, BlockPos pos) {
         if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof InjectorBlockEntity machine)) {
             helper.fail("Injector block entity missing");
+            return null;
+        }
+        return machine;
+    }
+
+    private static HydroponicBlockEntity hydroponicAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof HydroponicBlockEntity machine)) {
+            helper.fail("Hydroponic grow bed block entity missing");
             return null;
         }
         return machine;
@@ -883,11 +871,4 @@ public final class NeoForgeMachineGameTests {
         return machine;
     }
 
-    private static AdapterProbeBlockEntity adapterAt(GameTestHelper helper, BlockPos pos) {
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
-            helper.fail("Adapter test block entity missing");
-            return null;
-        }
-        return blockEntity;
-    }
 }

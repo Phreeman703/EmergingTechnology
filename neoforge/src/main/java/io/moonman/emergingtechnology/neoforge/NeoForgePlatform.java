@@ -24,17 +24,13 @@ import io.moonman.emergingtechnology.client.ShredderScreen;
 import io.moonman.emergingtechnology.client.TidalTurbineRenderer;
 import io.moonman.emergingtechnology.client.WindTurbineRenderer;
 import io.moonman.emergingtechnology.config.MachineConfig;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.ContentBlocks;
 import io.moonman.emergingtechnology.content.ContentItems;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.content.MachineHooks;
 import io.moonman.emergingtechnology.content.blocks.FluidSourceBlock;
-import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 import io.moonman.emergingtechnology.fluid.ForeignFluidPusher;
 import io.moonman.emergingtechnology.helpers.PlantAdapterHooks;
-import io.moonman.emergingtechnology.item.MachineItemStackHandler;
 import io.moonman.emergingtechnology.machines.EnergyNetwork;
 import io.moonman.emergingtechnology.machines.MachineBlockEntity;
 import io.moonman.emergingtechnology.machines.algaebioreactor.AlgaeBioreactorBlockEntity;
@@ -64,13 +60,11 @@ import io.moonman.emergingtechnology.machines.scaffolder.ScaffolderBlockEntity;
 import io.moonman.emergingtechnology.machines.scrubber.ScrubberBlockEntity;
 import io.moonman.emergingtechnology.machines.shredder.ShredderBlockEntity;
 import io.moonman.emergingtechnology.machines.speaker.SpeakerBlockEntity;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
 import io.moonman.emergingtechnology.menu.MachineMenu;
 import io.moonman.emergingtechnology.worldgen.PollutedWorldgen;
 
 import java.util.Set;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -142,35 +136,6 @@ public final class NeoForgePlatform {
                 .noCollision().strength(100.0F).noLootTable()
                 .pushReaction(PushReaction.DESTROY)));
 
-    private static final DeferredHolder<Block, Block> ADAPTER_PROBE_BLOCK =
-        BLOCKS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-    private static final DeferredHolder<Item, Item> ADAPTER_PROBE_ITEM =
-        ITEMS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> AdapterProbeContent.ADAPTER_PROBE_ITEM);
-
-    private static BlockEntityType<AdapterProbeBlockEntity> adapterProbeBlockEntityType;
-
-    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> ADAPTER_PROBE_BLOCK_ENTITY =
-        BLOCK_ENTITIES.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> {
-            BlockEntityType<AdapterProbeBlockEntity> type =
-                new BlockEntityType<>((pos, state) -> { AdapterProbeBlockEntity be = new AdapterProbeBlockEntity(pos, state); be.postConstruct(); return be; }, Set.of(AdapterProbeContent.ADAPTER_PROBE_BLOCK));
-            adapterProbeBlockEntityType = type;
-            AdapterProbeContent.ADAPTER_PROBE_BLOCK_ENTITY_TYPE = type;
-            return type;
-        });
-
-    private static final DeferredHolder<MenuType<?>, MenuType<?>> ADAPTER_PROBE_MENU =
-        MENUS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> (MenuType<?>) IMenuTypeExtension.create(
-            (windowId, inventory, buffer) -> {
-                BlockPos pos = buffer.readBlockPos();
-                if (inventory.player.level().getBlockEntity(pos) instanceof AdapterProbeBlockEntity blockEntity) {
-                    return new AdapterProbeMenu(
-                        NeoForgePlatform.ADAPTER_PROBE_MENU.get(), windowId, inventory, blockEntity);
-                }
-                return new AdapterProbeMenu(
-                    NeoForgePlatform.ADAPTER_PROBE_MENU.get(), windowId, inventory,
-                    new MachineItemStackHandler(2),
-                    new MachineEnergyStorage(1_000_000, 100_000, 100_000));
-            }));
 
     // Machine content: the common block entities are used directly (NeoForge
     // registers capabilities on the BET instead of a loader-specific BE
@@ -772,9 +737,8 @@ public final class NeoForgePlatform {
     private static final DeferredHolder<CreativeModeTab, CreativeModeTab> ADAPTER_TAB =
         TABS.register("adapter", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.emergingtechnology.adapter"))
-            .icon(() -> new ItemStack(AdapterProbeContent.ADAPTER_PROBE_ITEM))
+            .icon(() -> new ItemStack(MachineContent.BIOMASS_GENERATOR_ITEM))
             .displayItems((parameters, output) -> {
-                output.accept(AdapterProbeContent.ADAPTER_PROBE_ITEM);
                 for (Item item : ContentItems.creativeOrder()) {
                     output.accept(item);
                 }
@@ -920,13 +884,6 @@ public final class NeoForgePlatform {
     }
 
     private static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.Item.BLOCK, adapterProbeBlockEntityType,
-            (blockEntity, side) -> NeoForgeAdapters.itemHandler(blockEntity.getItems()));
-        event.registerBlockEntity(Capabilities.Energy.BLOCK, adapterProbeBlockEntityType,
-            (blockEntity, side) -> NeoForgeAdapters.energyStorage(blockEntity.getEnergy(), blockEntity.getEnergy()));
-        event.registerBlockEntity(Capabilities.Fluid.BLOCK, adapterProbeBlockEntityType,
-            (blockEntity, side) -> NeoForgeAdapters.fluidHandler(blockEntity.getTank()));
-
         event.registerBlockEntity(Capabilities.Item.BLOCK, biomassBlockEntityType,
             (blockEntity, side) -> NeoForgeAdapters.automationItemHandler(blockEntity.inventory()));
         event.registerBlockEntity(Capabilities.Energy.BLOCK, biomassBlockEntityType,
@@ -1172,10 +1129,6 @@ public final class NeoForgePlatform {
             (blockEntity, side) -> NeoForgeAdapters.energyStorage(
                 ((MachineBlockEntity) blockEntity).energyStorage(),
                 ((MachineBlockEntity) blockEntity).energyCapabilityView()));
-    }
-
-    public static MenuType<?> adapterProbeMenuType() {
-        return ADAPTER_PROBE_MENU.get();
     }
 
     public static MenuType<MachineMenu> batteryMenuType() {

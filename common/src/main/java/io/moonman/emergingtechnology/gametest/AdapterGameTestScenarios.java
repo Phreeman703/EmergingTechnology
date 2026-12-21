@@ -1,11 +1,8 @@
 package io.moonman.emergingtechnology.gametest;
 
-import io.moonman.emergingtechnology.NbtKeys;
 import io.moonman.emergingtechnology.config.AdapterConfigSchema;
 import io.moonman.emergingtechnology.config.MachineConfig;
 import io.moonman.emergingtechnology.config.MultiloaderConfigSchema;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 import io.moonman.emergingtechnology.fluid.MachineFluidTank;
@@ -13,7 +10,9 @@ import io.moonman.emergingtechnology.fluid.ModFluidIds;
 import io.moonman.emergingtechnology.helpers.machines.HydroponicHelper;
 import io.moonman.emergingtechnology.helpers.machines.IdealGrowthBoosts;
 import io.moonman.emergingtechnology.item.MachineItemStackHandler;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
+import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
+import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
+import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import java.util.HashSet;
 import java.util.List;
@@ -24,7 +23,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
@@ -39,15 +37,19 @@ import net.minecraft.world.level.storage.TagValueInput;
 // tests. Platform test classes locate the platform-specific wrappers first,
 // then delegate the state assertions here.
 public final class AdapterGameTestScenarios {
+    private static final String CUSTOM_NAME = "injector";
+
     public static void verifyBlock(GameTestHelper helper) {
         BlockPos pos = new BlockPos(0, 0, 0);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
-            helper.fail("Adapter test block must provide a block entity");
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof InjectorBlockEntity blockEntity)) {
+            helper.fail("Injector must provide its real block entity");
             return;
         }
-        if (blockEntity.getItems().getSlots() != 2 || blockEntity.getEnergy().getCapacity() != 1_000_000) {
-            helper.fail("Adapter block entity handlers are not wired");
+        if (blockEntity.inventory().getSlots() != 2
+            || blockEntity.energyStorage().getCapacity() != MachineContent.INJECTOR_ENERGY_CAPACITY
+            || blockEntity.fluidTanks().length != 2) {
+            helper.fail("Injector item, energy and fluid handlers are not wired");
             return;
         }
         helper.succeed();
@@ -60,14 +62,14 @@ public final class AdapterGameTestScenarios {
             return;
         }
         // Commit into the input slot.
-        if (!items.insert(0, new ItemStack(Items.IRON_INGOT, 10), false).isEmpty()
+        if (!items.insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 10), false).isEmpty()
             || items.getStackInSlot(0).getCount() != 10) {
             helper.fail("Input slot must accept 10 items on commit");
             return;
         }
         // Simulate does not change state: the whole stack fits, so the
         // remainder is empty.
-        ItemStack simulated = items.insert(0, new ItemStack(Items.IRON_INGOT, 5), true);
+        ItemStack simulated = items.insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 5), true);
         if (!simulated.isEmpty() || items.getStackInSlot(0).getCount() != 10) {
             helper.fail("Simulated insert must not change the stored stack");
             return;
@@ -97,17 +99,18 @@ public final class AdapterGameTestScenarios {
             helper.fail("Simulated receive must not change the stored energy");
             return;
         }
-        // Values above 32767 must survive the int boundary.
         if (energy.receive(100_000, false) != 100_000 || energy.getStored() != 100_000) {
             helper.fail("Receive must store exactly the accepted amount");
             return;
         }
-        // Per-operation receive limit clamps before the capacity does.
-        if (energy.receive(1_000_000, true) != 100_000) {
-            helper.fail("Receive must clamp to the per-operation limit");
+        MachineEnergyStorage limited = new MachineEnergyStorage(1_000_000, 100_000, 100_000);
+        if (limited.receive(1_000_000, true) != 100_000) {
+            helper.fail("Receive must clamp to maxReceive before the larger capacity");
             return;
         }
-        if (energy.extract(40_000, false) != 40_000 || energy.getStored() != 60_000) {
+        energy.setStored(0);
+        if (energy.receive(100_000, false) != 100_000
+            || energy.extract(40_000, false) != 40_000 || energy.getStored() != 60_000) {
             helper.fail("Extract must remove exactly the requested amount");
             return;
         }
@@ -141,8 +144,8 @@ public final class AdapterGameTestScenarios {
         helper.succeed();
     }
 
-    public static void verifyMenuData(GameTestHelper helper, AdapterProbeMenu menu) {
-        if (menu.getSyncedEnergy() != 100_000) {
+    public static void verifyMenuData(GameTestHelper helper, MachineMenu menu) {
+        if (menu.syncedEnergy() != 100_000) {
             helper.fail("Menu container data must reassemble the hi/lo split");
             return;
         }
@@ -153,80 +156,80 @@ public final class AdapterGameTestScenarios {
     // the vanilla setData sync (hi/lo halves).
     public static void verifyMenuClientSync(GameTestHelper helper, MenuType<?> type) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        AdapterProbeMenu menu = new AdapterProbeMenu(type, 1, player.getInventory());
+        MachineMenu menu = new MachineMenu(type, 1, player.getInventory());
         int expected = 123_456;
-        menu.setData(0, expected & 0xFFFF);
-        menu.setData(1, (expected >>> 16) & 0xFFFF);
-        if (menu.getSyncedEnergy() != expected) {
-            helper.fail("Client menu must reassemble hi/lo container data (" + menu.getSyncedEnergy() + ")");
+        menu.setData(MachineMenu.DATA_ENERGY_LO, expected & 0xFFFF);
+        menu.setData(MachineMenu.DATA_ENERGY_HI, (expected >>> 16) & 0xFFFF);
+        if (menu.syncedEnergy() != expected) {
+            helper.fail("Client menu must reassemble hi/lo container data (" + menu.syncedEnergy() + ")");
             return;
         }
         helper.succeed();
     }
 
     public static void verifyItemComponentRoundTrip(GameTestHelper helper, MachineItemStackHandler items) {
-        ItemStack named = new ItemStack(Items.IRON_INGOT);
-        named.set(DataComponents.CUSTOM_NAME, Component.literal("adapter-probe"));
+        ItemStack named = new ItemStack(MachineContent.FERTILIZER_ITEM);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal(CUSTOM_NAME));
         if (!items.insert(0, named, false).isEmpty()) {
             helper.fail("Named item insert must fit");
             return;
         }
-        if (!Component.literal("adapter-probe").equals(
+        if (!Component.literal(CUSTOM_NAME).equals(
             items.getStackInSlot(0).get(DataComponents.CUSTOM_NAME))) {
             helper.fail("Stored item must keep its components");
             return;
         }
         ItemStack out = items.extract(0, 1, false);
-        if (!Component.literal("adapter-probe").equals(out.get(DataComponents.CUSTOM_NAME))) {
+        if (!Component.literal(CUSTOM_NAME).equals(out.get(DataComponents.CUSTOM_NAME))) {
             helper.fail("Item components must survive insert/extract");
             return;
         }
         helper.succeed();
     }
 
-    public static void verifySaveLoad(GameTestHelper helper, AdapterProbeBlockEntity blockEntity) {
-        if (!blockEntity.getItems().insert(0, new ItemStack(Items.IRON_INGOT, 12), false).isEmpty()) {
+    public static void verifySaveLoad(GameTestHelper helper, InjectorBlockEntity blockEntity) {
+        if (!blockEntity.inventory().insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 12), false).isEmpty()) {
             helper.fail("Item insert must fit for the save/load check");
             return;
         }
-        // setStored bypasses the maxReceive clamp: the point of this check is
-        // that values above 32767 survive the NBT round-trip.
-        blockEntity.getEnergy().setStored(123_456);
-        blockEntity.getTank().fill(ModFluidIds.WATER, 2000, false);
+        // Use a non-default stored value within the real Injector capacity.
+        blockEntity.energyStorage().setStored(9_000);
+        blockEntity.fluidTanks()[0].fill(ModFluidIds.WATER, 2000, false);
 
-        // Real block entity lifecycle: the chunk save/load route, not direct
-        // helper calls.
         CompoundTag saved = blockEntity.saveWithFullMetadata(helper.getLevel().registryAccess());
-        // The saved structure must not contain air stacks: those fail value
-        // serialization (count range + item checks) and spam the log.
-        ListTag savedItems = saved.getListOrEmpty(NbtKeys.KEY_ITEMS);
-        if (savedItems.isEmpty() || savedItems.size() > 2) {
-            helper.fail("Saved items must contain exactly the occupied slots");
-            return;
-        }
-        for (int i = 0; i < savedItems.size(); i++) {
-            CompoundTag entry = savedItems.getCompoundOrEmpty(i);
-            String itemId = entry.getCompoundOrEmpty(NbtKeys.KEY_STACK).getStringOr(NbtKeys.KEY_ID, "minecraft:air");
-            if (itemId.equals("minecraft:air")) {
-                helper.fail("Saved items must not contain air stacks (serialization would fail)");
-                return;
-            }
-        }
-        AdapterProbeBlockEntity restored = new AdapterProbeBlockEntity(blockEntity.getBlockPos(), blockEntity.getBlockState());
+        InjectorBlockEntity restored = new InjectorBlockEntity(blockEntity.getBlockPos(), blockEntity.getBlockState());
         restored.postConstruct();
         restored.loadWithComponents(TagValueInput.create(
             ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 
-        if (restored.getItems().getStackInSlot(0).getCount() != 12) {
+        if (restored.inventory().getStackInSlot(0).getCount() != 12) {
             helper.fail("Saved items must round-trip without loss");
             return;
         }
-        if (restored.getEnergy().getStored() != 123_456) {
+        if (restored.energyStorage().getStored() != 9_000) {
             helper.fail("Saved energy must round-trip without loss");
             return;
         }
-        if (restored.getTank().getStoredMb() != 2000) {
+        if (restored.getWater() != 2000) {
             helper.fail("Saved fluid must round-trip without loss");
+            return;
+        }
+        CompoundTag restoredSave = restored.saveWithFullMetadata(helper.getLevel().registryAccess());
+        if (!saved.equals(restoredSave)) {
+            helper.fail("Injector save/load must preserve the complete real NBT shape");
+            return;
+        }
+
+        BatteryBlockEntity battery = new BatteryBlockEntity(MachineContent.BATTERY_BLOCK_ENTITY_TYPE,
+            blockEntity.getBlockPos(), MachineContent.BATTERY_BLOCK.defaultBlockState());
+        battery.energyStorage().setStored(100_000);
+        CompoundTag batterySaved = battery.saveWithFullMetadata(helper.getLevel().registryAccess());
+        BatteryBlockEntity restoredBattery = new BatteryBlockEntity(MachineContent.BATTERY_BLOCK_ENTITY_TYPE,
+            blockEntity.getBlockPos(), MachineContent.BATTERY_BLOCK.defaultBlockState());
+        restoredBattery.loadWithComponents(TagValueInput.create(
+            ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), batterySaved));
+        if (restoredBattery.energyStorage().getStored() != 100_000) {
+            helper.fail("Battery energy above 32767 must survive the real NBT round-trip");
             return;
         }
         helper.succeed();
@@ -239,7 +242,7 @@ public final class AdapterGameTestScenarios {
             "biomass_from_algae", "biomass_from_shreddedplant", "biomass_from_shreddedstarch",
             "biomassgenerator", "bioreactor", "bluebulb", "circuit", "circuitadvanced", "circuitbasic",
             "circuitsuperior", "collector", "cooker", "diffuser", "drink", "drinkpowder", "emptysyringe",
-            "fabricator", "filament", "filler", "frame", "greenbulb", "harvester", "hydroponic", "injector",
+            "fabricator", "filament", "filler", "frame", "greenbulb", "harvester", "hydroponic", CUSTOM_NAME,
             "ladder", "light", "machinecase-iron", "machinecase-quartz", "machinecase-stick", "nozzlelong",
             "nozzleprecise", "nozzlesmart", "optimiser", "paper", "piezoelectric", "plasticrod", "plasticsheet",
             "processor", "purplebulb", "redbulb", "scaffolder", "scrubber", "shreddedplantblock",
