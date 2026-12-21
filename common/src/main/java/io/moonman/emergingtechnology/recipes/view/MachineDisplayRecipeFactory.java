@@ -1,4 +1,4 @@
-package io.moonman.emergingtechnology.integration.jei;
+package io.moonman.emergingtechnology.recipes.view;
 
 import io.moonman.emergingtechnology.config.MachineConfig;
 import io.moonman.emergingtechnology.content.ContentItems;
@@ -29,13 +29,16 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
-public final class JeiRecipeFactory {
+public final class MachineDisplayRecipeFactory {
     private static final String KEY_ENERGY = "jei.emergingtechnology.energy";
     private static final String KEY_ENERGY_GENERATED = "jei.emergingtechnology.energy_generated";
     private static final String KEY_PROGRAM = "jei.emergingtechnology.program";
@@ -49,27 +52,27 @@ public final class JeiRecipeFactory {
     private static final String KEY_RANGE = "jei.emergingtechnology.range";
     private static final String KEY_RANDOM = "jei.emergingtechnology.random_output";
 
-    public static List<MachineJeiRecipe> processor() {
+    public static List<MachineDisplayRecipe> processor() {
         return machine("processor", ProcessorRecipes.getRecipes(),
-            JeiFluidIngredients.list(ModFluidIds.WATER, MachineConfig.processorWaterBaseUsage()), List.of(),
+            FluidDisplayIngredient.list(ModFluidIds.WATER, MachineConfig.processorWaterBaseUsage()), List.of(),
             List.of(), List.of(Component.translatable(KEY_ENERGY, MachineConfig.processorEnergyBaseUsage())));
     }
 
-    public static List<MachineJeiRecipe> shredder() {
+    public static List<MachineDisplayRecipe> shredder() {
         return machine("shredder", ShredderRecipes.getRecipes(), List.of(), List.of(),
             List.of(), List.of(Component.translatable(KEY_ENERGY, MachineConfig.shredderEnergyBaseUsage())));
     }
 
-    public static List<MachineJeiRecipe> cooker() {
+    public static List<MachineDisplayRecipe> cooker() {
         return machine("cooker", CookerRecipes.getSyntheticRecipes(), List.of(), List.of(), List.of());
     }
 
-    public static List<MachineJeiRecipe> fabricator() {
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+    public static List<MachineDisplayRecipe> fabricator() {
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         var recipes = FabricatorRecipes.getRecipes();
         for (int i = 0; i < recipes.size(); i++) {
             var recipe = recipes.get(i);
-            displays.add(new MachineJeiRecipe(id("fabricator", i), List.of(recipe.getInput()), List.of(recipe.getOutput()),
+            displays.add(new MachineDisplayRecipe(id("fabricator", i), List.of(recipe.getInput()), List.of(recipe.getOutput()),
                 List.of(), List.of(), List.of(Component.translatable(KEY_PROGRAM, recipe.id).append(" · ")
                     .append(Component.translatable(KEY_FILAMENT, recipe.cost))),
                 Component.translatable(KEY_ENERGY, MachineConfig.fabricatorEnergyBaseUsage())));
@@ -77,18 +80,18 @@ public final class JeiRecipeFactory {
         return displays;
     }
 
-    public static List<MachineJeiRecipe> bioreactor() {
+    public static List<MachineDisplayRecipe> bioreactor() {
         return machine("bioreactor", BioreactorRecipes.getRecipes(),
-            JeiFluidIngredients.list(ModFluidIds.WATER, MachineConfig.bioreactorWaterUsage()), List.of(),
+            FluidDisplayIngredient.list(ModFluidIds.WATER, MachineConfig.bioreactorWaterUsage()), List.of(),
             List.of(), List.of(Component.translatable(KEY_ENERGY, MachineConfig.bioreactorEnergyUsage())));
     }
 
-    public static List<MachineJeiRecipe> scaffolder() {
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+    public static List<MachineDisplayRecipe> scaffolder() {
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         var recipes = ScaffolderRecipes.recipes();
         for (int i = 0; i < recipes.size(); i++) {
             MachineRecipe recipe = recipes.get(i);
-            displays.add(new MachineJeiRecipe(id("scaffolder", i),
+            displays.add(new MachineDisplayRecipe(id("scaffolder", i),
                 List.of(recipe.getInput(), new ItemStack(ContentItems.PLASTIC_TISSUE_SCAFFOLD)),
                 List.of(recipe.getOutput()), List.of(), List.of(), List.of(),
                 Component.translatable(KEY_ENERGY, MachineConfig.scaffolderEnergyUsage())));
@@ -96,92 +99,92 @@ public final class JeiRecipeFactory {
         return displays;
     }
 
-    public static List<MachineJeiRecipe> collector() {
+    public static List<MachineDisplayRecipe> collector() {
         return machine("collector", CollectorRecipes.getRecipes(), List.of(), List.of(),
             List.of(Component.translatable(KEY_RANDOM)));
     }
 
-    public static List<MachineJeiRecipe> biomass() {
+    public static List<MachineDisplayRecipe> biomass() {
         return machine("biomass", BiomassRecipes.getRecipes(), List.of(), List.of(),
             List.of(), List.of(Component.translatable(KEY_ENERGY_GENERATED, MachineConfig.biomassEnergyGenerated())));
     }
 
-    public static List<MachineJeiRecipe> scrubber() {
+    public static List<MachineDisplayRecipe> scrubber() {
         if (MachineConfig.scrubberDisabled()) {
             return List.of();
         }
         int baseGas = MachineConfig.scrubberGasGenerated();
         List<Component> energyDetails = List.of(Component.translatable(KEY_ENERGY, MachineConfig.scrubberEnergyBaseUsage()));
         return List.of(
-            new MachineJeiRecipe(id("scrubber", 0), List.of(), List.of(),
-                JeiFluidIngredients.list(ModFluidIds.WATER, MachineConfig.scrubberWaterBaseUsage()),
-                JeiFluidIngredients.list(ModFluidIds.CARBON_DIOXIDE, baseGas), List.of(), energyDetails, List.of()),
-            new MachineJeiRecipe(id("scrubber", 1), List.of(new ItemStack(MachineContent.BIOCHAR_ITEM)), List.of(),
-                JeiFluidIngredients.list(ModFluidIds.WATER, MachineConfig.scrubberWaterBaseUsage()),
-                JeiFluidIngredients.list(ModFluidIds.CARBON_DIOXIDE, baseGas + MachineConfig.biocharBoostAmount()),
+            new MachineDisplayRecipe(id("scrubber", 0), List.of(), List.of(),
+                FluidDisplayIngredient.list(ModFluidIds.WATER, MachineConfig.scrubberWaterBaseUsage()),
+                FluidDisplayIngredient.list(ModFluidIds.CARBON_DIOXIDE, baseGas), List.of(), energyDetails, List.of()),
+            new MachineDisplayRecipe(id("scrubber", 1), List.of(new ItemStack(MachineContent.BIOCHAR_ITEM)), List.of(),
+                FluidDisplayIngredient.list(ModFluidIds.WATER, MachineConfig.scrubberWaterBaseUsage()),
+                FluidDisplayIngredient.list(ModFluidIds.CARBON_DIOXIDE, baseGas + MachineConfig.biocharBoostAmount()),
                 List.of(), energyDetails, List.of()));
     }
 
-    public static List<MachineJeiRecipe> algaeBioreactor() {
+    public static List<MachineDisplayRecipe> algaeBioreactor() {
         return machine("algaebioreactor", AlgaeBioreactorRecipes.getRecipes(),
-            List.of(JeiFluidIngredients.of(ModFluidIds.WATER, MachineConfig.algaeBioreactorWaterUsage()),
-                JeiFluidIngredients.of(ModFluidIds.CARBON_DIOXIDE, MachineConfig.algaeBioreactorGasUsage())),
+            List.of(FluidDisplayIngredient.of(ModFluidIds.WATER, MachineConfig.algaeBioreactorWaterUsage()),
+                FluidDisplayIngredient.of(ModFluidIds.CARBON_DIOXIDE, MachineConfig.algaeBioreactorGasUsage())),
             List.of(), List.of(), List.of(Component.translatable(KEY_ENERGY, MachineConfig.algaeBioreactorEnergyUsage())));
     }
 
-    public static List<MachineJeiRecipe> injector() {
+    public static List<MachineDisplayRecipe> injector() {
         return machine("injector", InjectorRecipes.getRecipes(),
-            JeiFluidIngredients.list(ModFluidIds.WATER, MachineConfig.injectorWaterBaseUsage()),
-            JeiFluidIngredients.list(ModFluidIds.NUTRIENT, MachineConfig.injectorFluidGenerated()),
+            FluidDisplayIngredient.list(ModFluidIds.WATER, MachineConfig.injectorWaterBaseUsage()),
+            FluidDisplayIngredient.list(ModFluidIds.NUTRIENT, MachineConfig.injectorFluidGenerated()),
             List.of(), List.of(Component.translatable(KEY_ENERGY, MachineConfig.injectorEnergyBaseUsage())));
     }
 
-    public static List<MachineJeiRecipe> hydroponic() {
+    public static List<MachineDisplayRecipe> hydroponic() {
         if (MachineConfig.growBedDisabled()) {
             return List.of();
         }
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         for (ModMedium medium : ModMediumProvider.getAllMedia()) {
             ItemStack input = BuiltInRegistries.ITEM.get(Identifier.parse(medium.name))
                 .map(reference -> new ItemStack(reference.value())).orElse(ItemStack.EMPTY);
             if (input.isEmpty()) {
                 continue;
             }
-            displays.add(new MachineJeiRecipe(id("hydroponic", medium.id), List.of(input), List.of(),
-                JeiFluidIngredients.list(ModFluidIds.WATER, medium.waterUsage), List.of(),
+            displays.add(new MachineDisplayRecipe(id("hydroponic", medium.id), List.of(input), List.of(),
+                FluidDisplayIngredient.list(ModFluidIds.WATER, medium.waterUsage), List.of(),
                 List.of(Component.translatable(KEY_GROWTH, medium.growthModifier),
                     Component.translatable(KEY_DESTROY, medium.destroyChance))));
         }
         return displays;
     }
 
-    public static List<MachineJeiRecipe> light() {
+    public static List<MachineDisplayRecipe> light() {
         if (MachineConfig.growlightDisabled()) {
             return List.of();
         }
         List<ItemStack> bulbs = List.of(new ItemStack(ContentItems.RED_BULB), new ItemStack(ContentItems.GREEN_BULB),
             new ItemStack(ContentItems.BLUE_BULB), new ItemStack(ContentItems.PURPLE_BULB), new ItemStack(Items.GLOWSTONE));
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         for (int i = 0; i < bulbs.size(); i++) {
             int bulbId = LightHelper.getBulbTypeIdFromStack(bulbs.get(i));
-            displays.add(new MachineJeiRecipe(id("light", bulbId), List.of(bulbs.get(i)), List.of(), List.of(), List.of(),
+            displays.add(new MachineDisplayRecipe(id("light", bulbId), List.of(bulbs.get(i)), List.of(), List.of(), List.of(),
                 List.of(Component.translatable(KEY_GROWTH, LightHelper.getGrowthProbabilityForBulbById(bulbId)),
                     Component.translatable(KEY_ENERGY_MULTIPLIER, LightHelper.getEnergyUsageModifierForBulbById(bulbId)))));
         }
         return displays;
     }
 
-    public static List<MachineJeiRecipe> diffuser() {
+    public static List<MachineDisplayRecipe> diffuser() {
         if (MachineConfig.diffuserDisabled()) {
             return List.of();
         }
         List<ItemStack> nozzles = List.of(new ItemStack(ContentItems.NOZZLE_PRECISE),
             new ItemStack(ContentItems.NOZZLE_LONG), new ItemStack(ContentItems.NOZZLE_SMART));
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         for (ItemStack nozzle : nozzles) {
             int nozzleId = DiffuserHelper.getNozzleIdForItemStack(nozzle);
-            displays.add(new MachineJeiRecipe(id("diffuser", nozzleId), List.of(nozzle), List.of(),
-                JeiFluidIngredients.list(ModFluidIds.CARBON_DIOXIDE, MachineConfig.diffuserGasBaseUsage()), List.of(),
+            displays.add(new MachineDisplayRecipe(id("diffuser", nozzleId), List.of(nozzle), List.of(),
+                FluidDisplayIngredient.list(ModFluidIds.CARBON_DIOXIDE, MachineConfig.diffuserGasBaseUsage()), List.of(),
                 List.of(Component.translatable(KEY_BOOST, DiffuserHelper.getNozzleBoostModifierById(nozzleId)).append(" · ")
                     .append(Component.translatable(KEY_RANGE, DiffuserHelper.getNozzleRangeModifierById(nozzleId)))),
                 Component.translatable(KEY_ENERGY, MachineConfig.diffuserEnergyBaseUsage())));
@@ -189,13 +192,13 @@ public final class JeiRecipeFactory {
         return displays;
     }
 
-    public static List<MachineJeiRecipe> optimiser() {
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+    public static List<MachineDisplayRecipe> optimiser() {
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         var recipes = OptimiserRecipes.getRecipes();
         for (int i = 0; i < recipes.size(); i++) {
             var recipe = recipes.get(i);
-            displays.add(new MachineJeiRecipe(id("optimiser", i), List.of(recipe.getInput()), List.of(),
-                JeiFluidIngredients.list(ModFluidIds.WATER, MachineConfig.optimiserWaterUsage()), List.of(),
+            displays.add(new MachineDisplayRecipe(id("optimiser", i), List.of(recipe.getInput()), List.of(),
+                FluidDisplayIngredient.list(ModFluidIds.WATER, MachineConfig.optimiserWaterUsage()), List.of(),
                 List.of(Component.translatable(KEY_CORES, recipe.getCores()).append(" · ")
                     .append(Component.translatable(KEY_TARGETS))),
                 Component.translatable(KEY_ENERGY, MachineConfig.optimiserEnergyUsage())));
@@ -203,11 +206,16 @@ public final class JeiRecipeFactory {
         return displays;
     }
 
-    public static List<MachineJeiRecipe> cookerSmelting(RecipeHolder<SmeltingRecipe> holder) {
+    public static boolean isSmeltingDisplay(FurnaceRecipeDisplay display) {
+        ContextMap context = new ContextMap.Builder().create(SlotDisplayContext.CONTEXT);
+        return display.craftingStation().resolveForStacks(context).stream().anyMatch(stack -> stack.is(Items.FURNACE));
+    }
+
+    public static List<MachineDisplayRecipe> cookerSmelting(RecipeHolder<SmeltingRecipe> holder) {
         if (MachineConfig.cookerDisabled()) {
             return List.of();
         }
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         SmeltingRecipe recipe = holder.value();
         List<ItemStack> inputs = recipe.input().items().map(Holder::value).map(ItemStack::new)
             .filter(input -> !input.isEmpty() && input.has(DataComponents.CONSUMABLE)).toList();
@@ -220,26 +228,26 @@ public final class JeiRecipeFactory {
             Identifier source = holder.id().identifier();
             Identifier displayId = Identifier.fromNamespaceAndPath(MachineContent.MOD_ID,
                 "/cooker/smelting/" + source.getNamespace() + "/" + source.getPath() + "/" + i);
-            displays.add(new MachineJeiRecipe(displayId, List.of(input), List.of(output), List.of(), List.of(), List.of(),
+            displays.add(new MachineDisplayRecipe(displayId, List.of(input), List.of(output), List.of(), List.of(), List.of(),
                 List.of(source)));
         }
         return displays;
     }
 
-    private static List<MachineJeiRecipe> machine(String category, List<MachineRecipe> recipes,
-        List<FluidJeiIngredient> fluidInputs, List<FluidJeiIngredient> fluidOutputs, List<Component> details) {
+    private static List<MachineDisplayRecipe> machine(String category, List<MachineRecipe> recipes,
+        List<FluidDisplayIngredient> fluidInputs, List<FluidDisplayIngredient> fluidOutputs, List<Component> details) {
         return machine(category, recipes, fluidInputs, fluidOutputs, details, List.of());
     }
 
-    private static List<MachineJeiRecipe> machine(String category, List<MachineRecipe> recipes,
-        List<FluidJeiIngredient> fluidInputs, List<FluidJeiIngredient> fluidOutputs, List<Component> details,
+    private static List<MachineDisplayRecipe> machine(String category, List<MachineRecipe> recipes,
+        List<FluidDisplayIngredient> fluidInputs, List<FluidDisplayIngredient> fluidOutputs, List<Component> details,
         List<Component> energyDetails) {
-        List<MachineJeiRecipe> displays = new ArrayList<>();
+        List<MachineDisplayRecipe> displays = new ArrayList<>();
         for (int i = 0; i < recipes.size(); i++) {
             MachineRecipe recipe = recipes.get(i);
             List<ItemStack> inputs = recipe.getInput().isEmpty() ? List.of() : List.of(recipe.getInput().copy());
             List<ItemStack> outputs = recipe.getOutput().isEmpty() ? List.of() : List.of(recipe.getOutput().copy());
-            displays.add(new MachineJeiRecipe(id(category, i), inputs, outputs, fluidInputs, fluidOutputs, details,
+            displays.add(new MachineDisplayRecipe(id(category, i), inputs, outputs, fluidInputs, fluidOutputs, details,
                 energyDetails, List.of()));
         }
         return displays;
@@ -249,6 +257,6 @@ public final class JeiRecipeFactory {
         return Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "/" + category + "/" + index);
     }
 
-    private JeiRecipeFactory() {
+    private MachineDisplayRecipeFactory() {
     }
 }

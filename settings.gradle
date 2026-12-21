@@ -8,6 +8,15 @@ pluginManagement {
     }
 }
 
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.google.guava:guava:33.6.0-jre'
+    }
+}
+
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
     id 'com.diffplug.spotless' version '7.2.1' apply false
@@ -15,4 +24,4 @@ plugins {
 
 rootProject.name = 'emergingtechnology'
 
-include 'common', 'jei', 'forge', 'neoforge', 'fabric'
+include 'common', 'jei', 'rei', 'forge', 'neoforge', 'fabric'

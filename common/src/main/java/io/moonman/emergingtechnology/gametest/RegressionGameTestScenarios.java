@@ -43,6 +43,9 @@ import io.moonman.emergingtechnology.recipes.ProcessorRecipes;
 import io.moonman.emergingtechnology.recipes.ScaffolderRecipes;
 import io.moonman.emergingtechnology.recipes.ScrubberRecipes;
 import io.moonman.emergingtechnology.recipes.ShredderRecipes;
+import io.moonman.emergingtechnology.recipes.view.FluidDisplayIngredient;
+import io.moonman.emergingtechnology.recipes.view.MachineDisplayRecipe;
+import io.moonman.emergingtechnology.recipes.view.MachineDisplayRecipeFactory;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -57,8 +60,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -158,6 +165,10 @@ public final class RegressionGameTestScenarios {
                 helper.fail("Disabled read-only recipe views must all be empty");
                 return;
             }
+            if (!displayViewsEmpty()) {
+                helper.fail("Disabled shared recipe displays must all be empty");
+                return;
+            }
             setRecipeFlags(snapshot, false);
             for (RecipeGate gate : gates) {
                 if (!gate.enabledResult().getAsBoolean()) {
@@ -192,6 +203,26 @@ public final class RegressionGameTestScenarios {
                 helper.fail("Optimiser read-only views must return independent stacks");
                 return;
             }
+            MachineDisplayRecipe display = MachineDisplayRecipeFactory.processor().getFirst();
+            display.inputs().getFirst().setCount(99);
+            display.outputs().getFirst().setCount(99);
+            MachineDisplayRecipe freshDisplay = MachineDisplayRecipeFactory.processor().getFirst();
+            if (freshDisplay.inputs().getFirst().getCount() == 99 || freshDisplay.outputs().getFirst().getCount() == 99) {
+                helper.fail("Shared recipe displays must return independent stacks");
+                return;
+            }
+            if (!MachineDisplayRecipeFactory.isSmeltingDisplay(furnaceDisplay(Items.FURNACE))
+                || MachineDisplayRecipeFactory.isSmeltingDisplay(furnaceDisplay(Items.SMOKER))
+                || MachineDisplayRecipeFactory.isSmeltingDisplay(furnaceDisplay(Items.BLAST_FURNACE))
+                || MachineDisplayRecipeFactory.isSmeltingDisplay(furnaceDisplay(Items.CAMPFIRE))) {
+                helper.fail("Shared cooker displays must accept only the furnace crafting station");
+                return;
+            }
+            FluidDisplayIngredient fluid = FluidDisplayIngredient.of(ModFluidIds.WATER, 60);
+            if (fluid.toPlatformAmount(1000) != 60 || fluid.toPlatformAmount(81000) != 4860) {
+                helper.fail("Shared fluid displays must preserve mB for both platform fluid units");
+                return;
+            }
             if (AdapterConfigSchema.SCHEMA.bools().containsKey("speaker.disabled")
                 || AdapterConfigSchema.SCHEMA.bools().containsKey("harvester.disableAnimations")
                 || !AdapterConfigSchema.SCHEMA.ints().containsKey("speaker.listenRadius")
@@ -203,6 +234,24 @@ public final class RegressionGameTestScenarios {
             MachineConfig.setAccess(previous);
         }
         helper.succeed();
+    }
+
+    private static FurnaceRecipeDisplay furnaceDisplay(Item station) {
+        SlotDisplay input = new SlotDisplay.ItemStackSlotDisplay(new ItemStackTemplate(Items.BEEF));
+        SlotDisplay output = new SlotDisplay.ItemStackSlotDisplay(new ItemStackTemplate(Items.COOKED_BEEF));
+        SlotDisplay craftingStation = new SlotDisplay.ItemStackSlotDisplay(new ItemStackTemplate(station));
+        return new FurnaceRecipeDisplay(input, SlotDisplay.AnyFuel.INSTANCE, output, craftingStation, 200, 0.0F);
+    }
+
+    private static boolean displayViewsEmpty() {
+        return MachineDisplayRecipeFactory.processor().isEmpty() && MachineDisplayRecipeFactory.shredder().isEmpty()
+            && MachineDisplayRecipeFactory.cooker().isEmpty() && MachineDisplayRecipeFactory.fabricator().isEmpty()
+            && MachineDisplayRecipeFactory.bioreactor().isEmpty() && MachineDisplayRecipeFactory.scaffolder().isEmpty()
+            && MachineDisplayRecipeFactory.collector().isEmpty() && MachineDisplayRecipeFactory.biomass().isEmpty()
+            && MachineDisplayRecipeFactory.scrubber().isEmpty() && MachineDisplayRecipeFactory.algaeBioreactor().isEmpty()
+            && MachineDisplayRecipeFactory.injector().isEmpty() && MachineDisplayRecipeFactory.hydroponic().isEmpty()
+            && MachineDisplayRecipeFactory.light().isEmpty() && MachineDisplayRecipeFactory.diffuser().isEmpty()
+            && MachineDisplayRecipeFactory.optimiser().isEmpty();
     }
 
     private static void setRecipeFlags(MultiloaderConfigSchema.Snapshot snapshot, boolean disabled) {

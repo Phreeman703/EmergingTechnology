@@ -39,3 +39,10 @@ type="optional"
 versionRange="[30.48.0.244,)"
 ordering="NONE"
 side="CLIENT"
+
+[[dependencies.emergingtechnology]]
+modId="roughlyenoughitems"
+type="optional"
+versionRange="[26.2.821,)"
+ordering="NONE"
+side="CLIENT"

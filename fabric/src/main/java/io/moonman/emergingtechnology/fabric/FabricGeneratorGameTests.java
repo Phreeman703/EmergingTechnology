@@ -61,6 +61,10 @@ public final class FabricGeneratorGameTests {
         GeneratorGameTestScenarios.verifyPiezoelectricStep(helper, piezo);
     }
 
+    public static void testSolarGlassArrayNetwork(GameTestHelper helper) {
+        GeneratorGameTestScenarios.verifySolarGlassArrayNetwork(helper);
+    }
+
     public static void testBatterySpread(GameTestHelper helper) {
         BlockPos batteryPos = new BlockPos(1, 1, 1);
         BlockPos consumerPos = new BlockPos(2, 1, 1);
@@ -132,6 +136,7 @@ public final class FabricGeneratorGameTests {
         register(base.withPath(base.getPath() + "/test_generator_wind"), FabricGeneratorGameTests::testGeneratorWind);
         register(base.withPath(base.getPath() + "/test_generator_tidal"), FabricGeneratorGameTests::testGeneratorTidal);
         register(base.withPath(base.getPath() + "/test_generator_piezo"), FabricGeneratorGameTests::testGeneratorPiezo);
+        register(base.withPath(base.getPath() + "/test_solar_glass_array_network"), FabricGeneratorGameTests::testSolarGlassArrayNetwork);
         register(base.withPath(base.getPath() + "/test_battery_spread"), FabricGeneratorGameTests::testBatterySpread);
         register(base.withPath(base.getPath() + "/test_battery_side_config"), FabricGeneratorGameTests::testBatterySideConfig);
         register(base.withPath(base.getPath() + "/test_battery_menu"), FabricGeneratorGameTests::testBatteryMenu);

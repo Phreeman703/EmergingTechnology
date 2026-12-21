@@ -18,6 +18,7 @@ loom {
             sourceSet sourceSets.main
             sourceSet project(':common').sourceSets.main
             sourceSet project(':jei').sourceSets.main
+            sourceSet project(':rei').sourceSets.main
         }
     }
 }
@@ -36,7 +37,11 @@ dependencies {
     implementation 'teamreborn:energy:5.0.0'
     implementation project(':common')
     implementation project(':jei')
+    implementation project(':rei')
     if (!project.hasProperty('etNoJei')) {
         runtimeOnly 'mezz.jei:jei-26.2-fabric:30.48.0.244'
+    }
+    if (!project.hasProperty('etNoRei')) {
+        runtimeOnly 'me.shedaniel:RoughlyEnoughItems-fabric:26.2.821'
     }
 }

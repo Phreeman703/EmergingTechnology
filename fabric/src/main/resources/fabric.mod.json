@@ -19,7 +19,8 @@
   "entrypoints": {
     "main": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabric"],
     "client": ["io.moonman.emergingtechnology.fabric.EmergingTechnologyFabricClient"],
-    "jei_mod_plugin": ["io.moonman.emergingtechnology.integration.jei.EmergingTechnologyJeiPlugin"]
+    "jei_mod_plugin": ["io.moonman.emergingtechnology.integration.jei.EmergingTechnologyJeiPlugin"],
+    "rei_client": ["io.moonman.emergingtechnology.integration.rei.EmergingTechnologyReiPlugin"]
   },
   "mixins": [
     "emergingtechnology.mixins.json"
@@ -35,6 +36,7 @@
     "team_reborn_energy": ">=5.0.0"
   },
   "suggests": {
-    "jei": ">=30.48.0.244"
+    "jei": ">=30.48.0.244",
+    "roughlyenoughitems": ">=26.2.821"
   }
 }
