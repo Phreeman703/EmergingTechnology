@@ -1,6 +1,4 @@
 {
   "type": "emergingtechnology:polluted_vein",
-  "config": {
-    "kind": "dirt"
-  }
+  "kind": "dirt"
 }

@@ -1,6 +1,7 @@
 package io.moonman.emergingtechnology.content.items;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,7 +36,7 @@ public class EmptySyringeItem extends SyringeItem {
         player.setItemInHand(hand, remaining);
 
         if (!player.getInventory().add(syringe)) {
-            player.drop(syringe, false);
+            player.drop(syringe, false, Prediction.SERVER_ONLY);
         }
 
         return InteractionResult.SUCCESS;

@@ -2,11 +2,12 @@ package io.moonman.emergingtechnology.worldgen;
 
 import io.moonman.emergingtechnology.content.MachineContent;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.levelgen.feature.Feature;
 
 /**
  * Common holders for the polluted ore generation: the biome tag matching the
@@ -22,8 +23,7 @@ public final class PollutedWorldgen {
 
     public static final String FEATURE_PATH = "polluted_vein";
 
-    public static final Feature<PollutedVeinConfig> POLLUTED_VEIN = new PollutedVeinFeature(
-        PollutedVeinConfig.CODEC.codec());
+    public static final MapCodec<PollutedVeinFeature> POLLUTED_VEIN = PollutedVeinFeature.CODEC;
 
     private PollutedWorldgen() {
     }

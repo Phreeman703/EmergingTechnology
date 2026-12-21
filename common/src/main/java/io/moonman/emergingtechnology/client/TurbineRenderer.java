@@ -101,8 +101,8 @@ public abstract class TurbineRenderer<T extends BlockEntity> implements BlockEnt
 
         // Orient the horizontal rotation axis along the machine's facing.
         // (north model yaw = 0 => world rotation = facing yaw - 180)
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.facing.toYRot() - 180.0F));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(state.angle + this.getRestingRotorAngle()));
+        poseStack.rotate(Axis.YP.rotationDegrees(state.facing.toYRot() - 180.0F));
+        poseStack.rotate(Axis.ZP.rotationDegrees(state.angle + this.getRestingRotorAngle()));
 
         final int light = state.lightCoords;
 

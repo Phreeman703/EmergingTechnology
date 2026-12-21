@@ -13,6 +13,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
@@ -86,15 +87,15 @@ public final class PlantHelper {
         }
 
         if (state.getBlock() instanceof BonemealableBlock growable) {
-            if (!growable.isValidBonemealTarget(level, position, state)) {
+            if (!growable.isValidBonemealTarget(level, position, state, BonemealSource.INTERACTION)) {
                 return false;
             }
 
-            if (!growable.isBonemealSuccess(level, random, position, state)) {
+            if (!growable.isBonemealSuccess(level, random, position, state, BonemealSource.INTERACTION)) {
                 return false;
             }
 
-            growable.performBonemeal(serverLevel, random, position, state);
+            growable.performBonemeal(serverLevel, random, position, state, BonemealSource.INTERACTION);
             return true;
         }
 

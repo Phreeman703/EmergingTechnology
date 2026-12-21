@@ -30,8 +30,8 @@ if (quickPlayWorld != null) {
 }
 
 dependencies {
-    minecraft 'com.mojang:minecraft:26.2'
-    neoForge 'net.neoforged:neoforge:26.2.0.93'
+    minecraft 'com.mojang:minecraft:26.3'
+    neoForge 'net.neoforged:neoforge:26.3.0.119'
     // compileOnly (not implementation): common classes must reach the runtime
     // EXACTLY ONCE — embedded into this module's output (the production jar
     // model). As an implementation/parent-classpath dependency they resolve
@@ -42,13 +42,13 @@ dependencies {
     compileOnly project(':jei')
     compileOnly project(':rei')
     compileOnly 'net.fabricmc:fabric-loader:0.20.1'
-    compileOnly 'me.shedaniel:RoughlyEnoughItems-api-neoforge:26.2.821'
+    compileOnly 'me.shedaniel:RoughlyEnoughItems-api-neoforge:26.3.825'
     if (!project.hasProperty('etNoJei')) {
-        runtimeOnly 'mezz.jei:jei-26.2-neoforge:30.48.0.244'
+        runtimeOnly 'mezz.jei:jei-26.3-neoforge:31.25.0.136'
     }
     if (!project.hasProperty('etNoRei')) {
-        runtimeOnly 'me.shedaniel:RoughlyEnoughItems-neoforge:26.2.821'
-        runtimeOnly 'dev.architectury:architectury-neoforge:21.2.14'
+        runtimeOnly 'me.shedaniel:RoughlyEnoughItems-neoforge:26.3.825'
+        runtimeOnly 'dev.architectury:architectury-neoforge:22.1.7'
     }
 }
 

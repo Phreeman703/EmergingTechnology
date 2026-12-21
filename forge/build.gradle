@@ -28,10 +28,29 @@ loom {
     }
 }
 
+def quickPlayWorld = project.findProperty('etQuickPlay')
+if (quickPlayWorld != null) {
+    tasks.named('runClient') {
+        args '--quickPlaySingleplayer', quickPlayWorld
+    }
+}
+
 dependencies {
-    minecraft 'com.mojang:minecraft:26.2'
-    forge 'net.minecraftforge:forge:26.2-65.1.6'
-    implementation project(':common')
+    minecraft 'com.mojang:minecraft:26.3'
+    forge 'net.minecraftforge:forge:26.3-66.1.12'
+    compileOnly project(':common')
+}
+
+tasks.register('embedCommonClasses', Copy) {
+    dependsOn project(':common').tasks.named('compileJava')
+    from project(':common').sourceSets.main.output.classesDirs
+    into sourceSets.main.java.classesDirectory
+}
+
+tasks.register('embedCommonResources', Copy) {
+    dependsOn project(':common').tasks.named('processResources')
+    from project(':common').sourceSets.main.output.resourcesDir
+    into sourceSets.main.output.resourcesDir
 }
 
 // The common mixin config must sit inside THIS module's output: FML resolves
@@ -47,5 +66,5 @@ tasks.register('embedCommonMixinConfig', Copy) {
 }
 
 tasks.matching { it.name in ['compileJava', 'processResources', 'jar', 'runGameTestServer', 'runClient', 'runServer'] }.configureEach {
-    dependsOn 'embedCommonMixinConfig'
+    dependsOn 'embedCommonClasses', 'embedCommonResources', 'embedCommonMixinConfig'
 }

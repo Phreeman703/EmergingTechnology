@@ -104,7 +104,7 @@ public class HarvesterArmRenderer implements BlockEntityRenderer<HarvesterBlockE
         // The arm leg stands at the PLATE CENTER — the mast pivots around that
         // axis, so it always stays attached to the middle of the base.
         poseStack.translate(0.5F, 0.5F, 0.5F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        poseStack.rotate(Axis.YP.rotationDegrees(state.yaw));
 
         final int light = state.lightCoords;
         final int overlay = OverlayTexture.NO_OVERLAY;
@@ -119,7 +119,7 @@ public class HarvesterArmRenderer implements BlockEntityRenderer<HarvesterBlockE
         // front edge — only the claw part moves, the mast stays upright. The
         // 1.12 harvesterclaw joint also reaches 0.099 blocks toward the crop.
         poseStack.translate(0.0F, 0.3125F, 0.25F + state.reach);
-        poseStack.mulPose(Axis.XP.rotationDegrees(state.angle));
+        poseStack.rotate(Axis.XP.rotationDegrees(state.angle));
         submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(BLOCK_ATLAS), (pose, buffer) -> {
             this.drawBeam(pose, buffer, light, overlay);
         });

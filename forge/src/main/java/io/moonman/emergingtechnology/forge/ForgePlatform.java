@@ -15,6 +15,8 @@ import io.moonman.emergingtechnology.worldgen.PollutedWorldgen;
 
 import java.util.Set;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -51,8 +53,8 @@ public final class ForgePlatform {
         DeferredRegister.create(Registries.MENU, MachineContent.MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
         DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MachineContent.MOD_ID);
-    private static final DeferredRegister<Feature<?>> WORLDGEN_FEATURES =
-        DeferredRegister.create(Registries.FEATURE, MachineContent.MOD_ID);
+    private static final DeferredRegister<MapCodec<? extends Feature>> WORLDGEN_FEATURES =
+        DeferredRegister.create(Registries.FEATURE_TYPE, MachineContent.MOD_ID);
 
     // Machine content: blocks, items, block entity types and menu types are
     // created per machine; BET/menu holder fields are published back into
@@ -572,7 +574,7 @@ public final class ForgePlatform {
                 .setId(ResourceKey.create(Registries.BLOCK,
                     Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "nutrientblock")))
                 .noCollision().strength(100.0F).noLootTable()
-                .pushReaction(PushReaction.DESTROY)));
+                .pushReaction(PushReaction.POPPED)));
     private static final RegistryObject<Block> CARBON_DIOXIDE_BLOCK_RO =
         BLOCKS.register("carbondioxideblock", () -> new LiquidBlock(
             () -> ForgeFluids.CARBON_DIOXIDE_SOURCE.get(),
@@ -580,7 +582,7 @@ public final class ForgePlatform {
                 .setId(ResourceKey.create(Registries.BLOCK,
                     Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "carbondioxideblock")))
                 .noCollision().strength(100.0F).noLootTable()
-                .pushReaction(PushReaction.DESTROY)));
+                .pushReaction(PushReaction.POPPED)));
 
 
     // biomass/biochar/fertilizer items now live in ContentItems.itemPaths()
@@ -597,7 +599,7 @@ public final class ForgePlatform {
         }
     }
 
-    private static final RegistryObject<Feature<?>> POLLUTED_VEIN_FEATURE =
+    private static final RegistryObject<MapCodec<? extends Feature>> POLLUTED_VEIN_FEATURE =
         WORLDGEN_FEATURES.register(PollutedWorldgen.FEATURE_PATH, () -> PollutedWorldgen.POLLUTED_VEIN);
 
     private static final RegistryObject<CreativeModeTab> ADAPTER_TAB =

@@ -108,14 +108,14 @@ public class WindTurbineRenderer implements BlockEntityRenderer<WindBlockEntity,
         // shortest-arc rotation, no per-facing magic numbers. For UP this is
         // the identity (the confirmed floor look); for walls the column points
         // straight out of the wall and the rotor wheel stands vertical.
-        poseStack.mulPose(new Quaternionf().rotationTo(
+        poseStack.rotate(new Quaternionf().rotationTo(
             0.0F, 1.0F, 0.0F,
             facing.getStepX(), facing.getStepY(), facing.getStepZ()
         ));
 
         // The 1.12 armature clip: uniform axis_y rotation (model-space spin
         // around the rotor's own column axis).
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.angle));
+        poseStack.rotate(Axis.YP.rotationDegrees(state.angle));
 
         final int light = state.lightCoords;
         final int overlay = OverlayTexture.NO_OVERLAY;
