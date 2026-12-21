@@ -65,7 +65,7 @@ import org.jspecify.annotations.Nullable;
 
 // Machine content (vertical slice): Biomass Generator + Injector
 // plus their materials. Blocks and items are created eagerly here (vanilla
-// classes only) exactly like AdapterProbeContent; the block entity types and
+// classes only); the block entity types and
 // menu types are created by the platform modules during registration and
 // published back into the holder fields below.
 public final class MachineContent {

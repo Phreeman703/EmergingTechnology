@@ -74,21 +74,6 @@ public final class MachineGameTestScenarios {
         helper.succeed();
     }
 
-    // Energy walk: a foreign tile (a block entity that is not an ET machine)
-    // is filled through the platform capability receiver.
-    public static void verifyEnergyPushedToForeignTile(GameTestHelper helper,
-        BiomassGeneratorBlockEntity generator, int foreignStored) {
-        if (generator.energyStorage().getStored() != 0) {
-            helper.fail("Generator must push its whole charge into the network");
-            return;
-        }
-        if (foreignStored <= 0) {
-            helper.fail("Foreign tile must receive energy through the platform receiver");
-            return;
-        }
-        helper.succeed();
-    }
-
     // One full injector operation: fertilizer -> dirt byproduct + nutrient,
     // paid with water and energy over the configured duration.
     public static void verifyInjectorFullCycle(GameTestHelper helper, InjectorBlockEntity machine) {
@@ -118,9 +103,8 @@ public final class MachineGameTestScenarios {
         helper.succeed();
     }
 
-    // Nutrient push: nutrient appears in the adjacent foreign consumer (the
-    // grow beds arrive with their own machines; the adapter test block stands
-    // in for one). Two adjacent injectors bounce the charge between their
+    // Nutrient push: nutrient appears in the adjacent Grow Bed with its fluid
+    // id preserved. Two adjacent injectors bounce the charge between their
     // tanks within a single tick, so a second injector is not a stable target
     // to assert on.
     public static void verifyNutrientPushedToConsumer(GameTestHelper helper, MachineFluidTank targetTank) {

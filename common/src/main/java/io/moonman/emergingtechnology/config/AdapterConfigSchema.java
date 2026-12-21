@@ -29,11 +29,8 @@ public final class AdapterConfigSchema {
     public static final String SECTION_BIOMASS = "biomass";
     public static final String SECTION_SPEAKER = "speaker";
     public static final String SECTION_FILLER = "filler";
-    public static final String SECTION_ADAPTER = "adapter";
     public static final String SECTION_WORLDGEN = "worldgen";
     public static final String PARAM_DISABLED = "disabled";
-    public static final String PARAM_TEST_VALUE = "testValue";
-    public static final String PARAM_ENABLED = "enabled";
     public static final String PARAM_GENERATE_OVERWORLD = "generateOverworld";
     public static final String PARAM_GENERATE_SAND = "generateSand";
     public static final String PARAM_GENERATE_DIRT = "generateDirt";
@@ -86,8 +83,6 @@ public final class AdapterConfigSchema {
     }
 
     public static final MultiloaderConfigSchema SCHEMA = new MultiloaderConfigSchema()
-        .addInt(SECTION_ADAPTER, PARAM_TEST_VALUE, 1, 0, 1_000_000)
-        .addBool(SECTION_ADAPTER, PARAM_ENABLED, true)
         // Biomass Generator
         .addBool(SECTION_BIOMASS, PARAM_DISABLED, false)
         .addInt(SECTION_BIOMASS, "energyGenerated", 250, 0, Integer.MAX_VALUE)

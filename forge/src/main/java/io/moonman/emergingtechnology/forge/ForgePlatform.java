@@ -1,27 +1,20 @@
 package io.moonman.emergingtechnology.forge;
 
 import io.moonman.emergingtechnology.config.MachineConfig;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
-import io.moonman.emergingtechnology.content.AdapterProbeHooks;
 import io.moonman.emergingtechnology.content.ContentBlocks;
 import io.moonman.emergingtechnology.content.ContentItems;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.content.MachineHooks;
-import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 import io.moonman.emergingtechnology.fluid.ForeignFluidPusher;
 import io.moonman.emergingtechnology.helpers.PlantAdapterHooks;
-import io.moonman.emergingtechnology.item.MachineItemStackHandler;
 import io.moonman.emergingtechnology.machines.EnergyNetwork;
 import io.moonman.emergingtechnology.machines.filler.FillerBlockEntity;
 import io.moonman.emergingtechnology.machines.speaker.SpeakerBlockEntity;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
 import io.moonman.emergingtechnology.menu.MachineMenu;
 import io.moonman.emergingtechnology.worldgen.PollutedWorldgen;
 
 import java.util.Set;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -61,31 +54,6 @@ public final class ForgePlatform {
     private static final DeferredRegister<Feature<?>> WORLDGEN_FEATURES =
         DeferredRegister.create(Registries.FEATURE, MachineContent.MOD_ID);
 
-    private static final RegistryObject<Block> ADAPTER_PROBE_BLOCK =
-        BLOCKS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-    private static final RegistryObject<Item> ADAPTER_PROBE_ITEM =
-        ITEMS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> AdapterProbeContent.ADAPTER_PROBE_ITEM);
-    private static final RegistryObject<BlockEntityType<?>> ADAPTER_PROBE_BLOCK_ENTITY =
-        BLOCK_ENTITIES.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> {
-            BlockEntityType<ForgeAdapterProbeBlockEntity> type =
-                new BlockEntityType<>((pos, state) -> { ForgeAdapterProbeBlockEntity be = new ForgeAdapterProbeBlockEntity(pos, state); be.postConstruct(); return be; },
-                    Set.of(AdapterProbeContent.ADAPTER_PROBE_BLOCK));
-            AdapterProbeContent.ADAPTER_PROBE_BLOCK_ENTITY_TYPE = type;
-            return type;
-        });
-    private static final RegistryObject<MenuType<?>> ADAPTER_PROBE_MENU =
-        MENUS.register(AdapterProbeContent.ADAPTER_PROBE_PATH, () -> (MenuType<?>) IForgeMenuType.create(
-            (windowId, inventory, buf) -> {
-                BlockPos pos = buf.readBlockPos();
-                if (inventory.player.level().getBlockEntity(pos) instanceof AdapterProbeBlockEntity blockEntity) {
-                    return new AdapterProbeMenu(
-                        ForgePlatform.ADAPTER_PROBE_MENU.get(), windowId, inventory, blockEntity);
-                }
-                return new AdapterProbeMenu(
-                    ForgePlatform.ADAPTER_PROBE_MENU.get(), windowId, inventory,
-                    new MachineItemStackHandler(2),
-                    new MachineEnergyStorage(1_000_000, 100_000, 100_000));
-            }));
     // Machine content: blocks, items, block entity types and menu types are
     // created per machine; BET/menu holder fields are published back into
     // MachineContent during registration.
@@ -635,9 +603,8 @@ public final class ForgePlatform {
     private static final RegistryObject<CreativeModeTab> ADAPTER_TAB =
         TABS.register("adapter", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.emergingtechnology.adapter"))
-            .icon(() -> new ItemStack(AdapterProbeContent.ADAPTER_PROBE_ITEM))
+            .icon(() -> new ItemStack(MachineContent.BIOMASS_GENERATOR_ITEM))
             .displayItems((parameters, output) -> {
-                output.accept(AdapterProbeContent.ADAPTER_PROBE_ITEM);
                 for (Item item : ContentItems.creativeOrder()) {
                     output.accept(item);
                 }
@@ -645,7 +612,6 @@ public final class ForgePlatform {
             .build());
 
     public static void init(FMLJavaModLoadingContext context) {
-        AdapterProbeHooks.BLOCK_ENTITY_FACTORY = ForgeAdapterProbeBlockEntity::new;
         MachineHooks.BIOMASS_BLOCK_ENTITY_FACTORY = ForgeBiomassGeneratorBlockEntity::new;
         MachineHooks.INJECTOR_BLOCK_ENTITY_FACTORY = ForgeInjectorBlockEntity::new;
         MachineHooks.SOLAR_BLOCK_ENTITY_FACTORY = ForgeSolarBlockEntity::new;
@@ -733,10 +699,6 @@ public final class ForgePlatform {
                         IFluidHandler.FluidAction.EXECUTE))
                     .orElse(0);
             });
-    }
-
-    public static MenuType<?> adapterProbeMenuType() {
-        return ADAPTER_PROBE_MENU.get();
     }
 
     public static MenuType<MachineMenu> biomassMenuType() {

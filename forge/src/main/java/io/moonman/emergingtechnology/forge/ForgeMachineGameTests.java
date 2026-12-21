@@ -1,7 +1,5 @@
 package io.moonman.emergingtechnology.forge;
 
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.ContentItems;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.fluid.ModFluidIds;
@@ -116,24 +114,6 @@ public final class ForgeMachineGameTests {
     }
 
     @GameTest
-    public void testMachineEnergyPushForeign(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1, 1, 1);
-        BlockPos foreignPos = new BlockPos(2, 1, 1);
-        helper.setBlock(pos, MachineContent.BIOMASS_GENERATOR_BLOCK);
-        helper.setBlock(foreignPos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        BiomassGeneratorBlockEntity generator = biomassAt(helper, pos);
-        AdapterProbeBlockEntity foreign = adapterAt(helper, foreignPos);
-        if (generator == null || foreign == null) {
-            return;
-        }
-        generator.inventory().insert(0, new ItemStack(MachineContent.BIOMASS_ITEM, 2), false);
-        helper.startSequence()
-            .thenExecuteAfter(45, () -> MachineGameTestScenarios.verifyEnergyPushedToForeignTile(
-                helper, generator, foreign.getEnergy().getStored()))
-            .thenSucceed();
-    }
-
-    @GameTest
     public void testMachineInjectorCycle(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
@@ -155,9 +135,9 @@ public final class ForgeMachineGameTests {
         BlockPos sourcePos = new BlockPos(1, 1, 1);
         BlockPos targetPos = new BlockPos(2, 1, 1);
         helper.setBlock(sourcePos, MachineContent.INJECTOR_BLOCK);
-        helper.setBlock(targetPos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(targetPos, MachineContent.HYDROPONIC_BLOCK);
         InjectorBlockEntity source = injectorAt(helper, sourcePos);
-        AdapterProbeBlockEntity target = adapterAt(helper, targetPos);
+        HydroponicBlockEntity target = hydroponicAt(helper, targetPos);
         if (source == null || target == null) {
             return;
         }
@@ -167,7 +147,7 @@ public final class ForgeMachineGameTests {
             .fill(ModFluidIds.WATER, 3000, false);
         source.inventory().insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 16), false);
         source.energyCapabilityView().receive(8000, false);
-        helper.succeedWhen(() -> MachineGameTestScenarios.verifyNutrientPushedToConsumer(helper, target.getTank()));
+        helper.succeedWhen(() -> MachineGameTestScenarios.verifyNutrientPushedToConsumer(helper, target.fluidTanks()[0]));
     }
 
     @GameTest
@@ -268,12 +248,12 @@ public final class ForgeMachineGameTests {
         return machine;
     }
 
-    private static AdapterProbeBlockEntity adapterAt(GameTestHelper helper, BlockPos pos) {
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
-            helper.fail("Adapter test block entity missing");
+    private static HydroponicBlockEntity hydroponicAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof HydroponicBlockEntity machine)) {
+            helper.fail("Hydroponic grow bed block entity missing");
             return null;
         }
-        return blockEntity;
+        return machine;
     }
 
     private static ShredderBlockEntity shredderAt(GameTestHelper helper, BlockPos pos) {

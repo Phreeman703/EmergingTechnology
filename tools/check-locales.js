@@ -3,7 +3,7 @@
 // Run: node tools/check-locales.js check
 //
 // Checks JSON syntax, key-set equality, non-empty values and matching %s/%d
-// placeholder counts. Permanent test infrastructure may use EN_ONLY_KEYS.
+// placeholder counts. The creative tab name may use EN_ONLY_KEYS.
 'use strict';
 
 const fs = require('fs');
@@ -13,10 +13,8 @@ const ROOT = path.resolve(__dirname, '..');
 const PORT_LANG = path.join(ROOT, 'common', 'src', 'main', 'resources', 'assets', 'emergingtechnology', 'lang');
 const LOCALES = ['en_us', 'ru_ru', 'uk_ua', 'de_de', 'es_es', 'fr_fr', 'nl_nl', 'tr_tr', 'zh_cn'];
 
-// Permanent test infrastructure ships en-only: the adapter probe block and
-// its creative tab are dev-facing tools, so translated locales omit them.
+// Translated locales currently omit only the creative tab name.
 const EN_ONLY_KEYS = new Set([
-    'block.emergingtechnology.adapter_probe',
     'itemGroup.emergingtechnology.adapter',
 ]);
 

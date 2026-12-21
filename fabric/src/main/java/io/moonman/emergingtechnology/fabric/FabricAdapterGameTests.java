@@ -1,11 +1,11 @@
 package io.moonman.emergingtechnology.fabric;
 
 import io.moonman.emergingtechnology.config.AdapterConfigSchema;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.gametest.AdapterGameTestScenarios;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
+import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
+import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
+import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +19,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
@@ -43,12 +42,13 @@ import com.google.gson.JsonObject;
 // test function registry and the datapack test instances reference them,
 // mirroring forge and neoforge.
 public final class FabricAdapterGameTests {
+    private static final String DIFFUSER_RANGE = "diffuserBaseRange";
 
     private FabricAdapterGameTests() {
     }
 
-    private static AdapterProbeBlockEntity blockEntityAt(GameTestHelper helper, BlockPos pos) {
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
+    private static InjectorBlockEntity blockEntityAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof InjectorBlockEntity blockEntity)) {
             helper.fail("Adapter test block entity missing");
             return null;
         }
@@ -57,13 +57,13 @@ public final class FabricAdapterGameTests {
 
     private static void resetBlockEntity(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, Blocks.AIR);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
     }
 
     public static void testAdapterBlock(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
@@ -72,12 +72,12 @@ public final class FabricAdapterGameTests {
 
     public static void testAdapterItems(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.getItems());
+        AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.inventory());
         // The main scenario leaves the input slot occupied; reset before the
         // ContainerStorage checks so they start from an empty machine.
         resetBlockEntity(helper, pos);
@@ -97,10 +97,10 @@ public final class FabricAdapterGameTests {
         try (Transaction tx =
                  Transaction.openOuter()) {
             inserted = items.insert(ItemVariant.of(
-                new ItemStack(Items.GOLD_INGOT, 20)), 20, tx);
+                new ItemStack(MachineContent.FERTILIZER_ITEM, 20)), 20, tx);
             tx.commit();
         }
-        if (inserted != 20 || blockEntity.getItems().getStackInSlot(0).getCount() != 20) {
+        if (inserted != 20 || blockEntity.inventory().getStackInSlot(0).getCount() != 20) {
             helper.fail("Fabric item adapter insert failed");
             return;
         }
@@ -108,9 +108,9 @@ public final class FabricAdapterGameTests {
         try (Transaction txAbort =
                  Transaction.openOuter()) {
             items.insert(ItemVariant.of(
-                new ItemStack(Items.DIAMOND, 4)), 4, txAbort);
+                new ItemStack(MachineContent.FERTILIZER_ITEM, 4)), 4, txAbort);
         }
-        if (blockEntity.getItems().getStackInSlot(0).getCount() != 20) {
+        if (blockEntity.inventory().getStackInSlot(0).getCount() != 20) {
             helper.fail("Fabric item adapter abort must roll back");
             return;
         }
@@ -119,19 +119,21 @@ public final class FabricAdapterGameTests {
 
     public static void testAdapterEnergy(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity blockEntity)) {
+            helper.fail("Battery block entity missing");
             return;
         }
-        AdapterGameTestScenarios.verifyEnergySimCommitAbort(helper, blockEntity.getEnergy());
-        resetBlockEntity(helper, pos);
-        blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        AdapterGameTestScenarios.verifyEnergySimCommitAbort(helper, blockEntity.energyStorage());
+        helper.setBlock(pos, Blocks.AIR);
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity resetEntity)) {
+            helper.fail("Battery block entity missing after reset");
             return;
         }
+        blockEntity = resetEntity;
         EnergyStorage energy = EnergyStorage.SIDED.find(
-            helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+            helper.getLevel(), helper.absolutePos(pos), Direction.NORTH);
         if (energy == null) {
             helper.fail("Energy storage missing");
             return;
@@ -142,11 +144,10 @@ public final class FabricAdapterGameTests {
                 return;
             }
         }
-        if (blockEntity.getEnergy().getStored() != 0) {
+        if (blockEntity.energyStorage().getStored() != 0) {
             helper.fail("Fabric energy adapter abort must roll back the simulated insert");
             return;
         }
-        // Commit: a committed transaction must persist the change.
         try (Transaction txCommit = Transaction.openOuter()) {
             if (energy.insert(50_000, txCommit) != 50_000) {
                 helper.fail("Fabric energy adapter transaction insert failed");
@@ -154,20 +155,17 @@ public final class FabricAdapterGameTests {
             }
             txCommit.commit();
         }
-        if (blockEntity.getEnergy().getStored() != 50_000) {
+        if (blockEntity.energyStorage().getStored() != 50_000) {
             helper.fail("Fabric energy adapter commit must persist the change");
             return;
         }
-        // Abort: a closed-but-uncommitted transaction must roll back.
         try (Transaction txAbort = Transaction.openOuter()) {
             energy.insert(20_000, txAbort);
         }
-        if (blockEntity.getEnergy().getStored() != 50_000) {
+        if (blockEntity.energyStorage().getStored() != 50_000) {
             helper.fail("Fabric energy adapter abort must roll back");
             return;
         }
-        // Nested transactions: an inner commit must not survive the outer
-        // abort, and the outer commit must keep the whole change.
         try (Transaction outer = Transaction.openOuter()) {
             energy.insert(10_000, outer);
             try (Transaction inner = Transaction.openNested(outer)) {
@@ -175,7 +173,7 @@ public final class FabricAdapterGameTests {
                 inner.commit();
             }
         }
-        if (blockEntity.getEnergy().getStored() != 50_000) {
+        if (blockEntity.energyStorage().getStored() != 50_000) {
             helper.fail("Fabric energy adapter nested abort must roll back to the outer snapshot");
             return;
         }
@@ -187,12 +185,11 @@ public final class FabricAdapterGameTests {
             }
             outer.commit();
         }
-        if (blockEntity.getEnergy().getStored() != 70_000) {
+        if (blockEntity.energyStorage().getStored() != 70_000) {
             helper.fail("Fabric energy adapter nested commit must keep the whole change");
             return;
         }
-        // Direct (null context) call applies immediately.
-        if (energy.insert(50_000, null) != 50_000 || blockEntity.getEnergy().getStored() != 120_000) {
+        if (energy.insert(30_000, null) != 30_000 || blockEntity.energyStorage().getStored() != 100_000) {
             helper.fail("Fabric energy adapter direct insert failed");
             return;
         }
@@ -201,12 +198,12 @@ public final class FabricAdapterGameTests {
 
     public static void testAdapterFluid(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
-        AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.getTank());
+        AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.fluidTanks()[1]);
         resetBlockEntity(helper, pos);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
@@ -219,34 +216,36 @@ public final class FabricAdapterGameTests {
             return;
         }
         FluidVariant water = FluidVariant.of(Fluids.WATER);
+        FluidVariant nutrient = FluidVariant.of(FabricPlatform.NUTRIENT_SOURCE);
         long dropletsPerMb = FabricAdapters.DROPLETS_PER_MB;
         long filled = tank.insert(water, 1000 * dropletsPerMb, null);
-        if (filled != 1000 * dropletsPerMb || blockEntity.getTank().getStoredMb() != 1000) {
-            helper.fail("Fabric fluid adapter fill failed");
+        if (filled != 1000 * dropletsPerMb || blockEntity.getWater() != 1000) {
+            helper.fail("Fabric injector water input failed");
             return;
         }
-        long drained = tank.extract(water, 400 * dropletsPerMb, null);
-        if (drained != 400 * dropletsPerMb || blockEntity.getTank().getStoredMb() != 600) {
-            helper.fail("Fabric fluid adapter drain failed");
+        blockEntity.fillNutrient(1000);
+        long drained = tank.extract(nutrient, 400 * dropletsPerMb, null);
+        if (drained != 400 * dropletsPerMb || blockEntity.getNutrientFluid() != 600
+            || blockEntity.getWater() != 1000) {
+            helper.fail("Fabric injector nutrient output must use the output tank");
             return;
         }
-        // Transaction commit must persist, abort must roll back.
         try (Transaction txCommit = Transaction.openOuter()) {
             if (tank.insert(water, 300 * dropletsPerMb, txCommit) != 300 * dropletsPerMb) {
-                helper.fail("Fabric fluid adapter transaction fill failed");
+                helper.fail("Fabric injector transaction water input failed");
                 return;
             }
             txCommit.commit();
         }
-        if (blockEntity.getTank().getStoredMb() != 900) {
-            helper.fail("Fabric fluid adapter commit must persist the change");
+        if (blockEntity.getWater() != 1300) {
+            helper.fail("Fabric injector commit must persist the water input");
             return;
         }
         try (Transaction txAbort = Transaction.openOuter()) {
-            tank.extract(water, 300 * dropletsPerMb, txAbort);
+            tank.extract(nutrient, 300 * dropletsPerMb, txAbort);
         }
-        if (blockEntity.getTank().getStoredMb() != 900) {
-            helper.fail("Fabric fluid adapter abort must roll back");
+        if (blockEntity.getNutrientFluid() != 600) {
+            helper.fail("Fabric injector abort must restore the nutrient output");
             return;
         }
         helper.succeed();
@@ -254,8 +253,8 @@ public final class FabricAdapterGameTests {
 
     public static void testAdapterSaveLoad(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
+        helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
+        InjectorBlockEntity blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
             return;
         }
@@ -264,17 +263,17 @@ public final class FabricAdapterGameTests {
 
     public static void testAdapterMenu(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
-        helper.setBlock(pos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        AdapterProbeBlockEntity blockEntity = blockEntityAt(helper, pos);
-        if (blockEntity == null) {
+        helper.setBlock(pos, MachineContent.BATTERY_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof BatteryBlockEntity blockEntity)) {
+            helper.fail("Battery block entity missing");
             return;
         }
-        blockEntity.getEnergy().receive(100_000, false);
+        blockEntity.energyStorage().setStored(100_000);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        AdapterProbeMenu menu = new AdapterProbeMenu(
-            FabricPlatform.adapterProbeMenuType(), 1, player.getInventory(), blockEntity);
+        MachineMenu menu = new MachineMenu(
+            FabricPlatform.batteryMenuType(), 1, player.getInventory(), blockEntity);
         AdapterGameTestScenarios.verifyMenuData(helper, menu);
-        AdapterGameTestScenarios.verifyMenuClientSync(helper, FabricPlatform.adapterProbeMenuType());
+        AdapterGameTestScenarios.verifyMenuClientSync(helper, FabricPlatform.batteryMenuType());
     }
 
     // Parser/clamp/defaults via the explicit synchronous reload —
@@ -291,25 +290,25 @@ public final class FabricAdapterGameTests {
         AdapterGameTestScenarios.verifySurvivalRecipes(helper);
     }
 
-        public static void testAdapterConfig(GameTestHelper helper) {
+    public static void testAdapterConfig(GameTestHelper helper) {
         Path path = FabricLoader.getInstance()
             .getConfigDir().resolve("emergingtechnology-adapter.json");
-        // Parser: a written value is picked up by an explicit reload.
         writeConfig(path, 7, false);
         FabricConfigAdapter.reload(path);
-        if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_TEST_VALUE) != 7
-            || FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_ENABLED)) {
-            helper.fail("Config reload must pick up a written value");
+        if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_DIFFUSER, DIFFUSER_RANGE) != 7
+            || FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_DIFFUSER,
+                AdapterConfigSchema.PARAM_DISABLED)) {
+            helper.fail("Config reload must apply real Diffuser values");
             return;
         }
-        // Out-of-range values must clamp to the schema range.
         writeConfig(path, 5_000_000, true);
         FabricConfigAdapter.reload(path);
-        if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_TEST_VALUE) != 1_000_000) {
-            helper.fail("Config reload must clamp to the schema range");
+        if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_DIFFUSER, DIFFUSER_RANGE) != 10
+            || !FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_DIFFUSER,
+                AdapterConfigSchema.PARAM_DISABLED)) {
+            helper.fail("Config reload must clamp Diffuser range and preserve its disabled flag");
             return;
         }
-        // Defaults: deleting the file restores the schema defaults.
         try {
             Files.deleteIfExists(path);
         } catch (Exception error) {
@@ -317,9 +316,10 @@ public final class FabricAdapterGameTests {
             return;
         }
         FabricConfigAdapter.reload(path);
-        if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_TEST_VALUE) != 1
-            || !FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_ENABLED)) {
-            helper.fail("Config defaults must restore after reload");
+        if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_DIFFUSER, DIFFUSER_RANGE) != 4
+            || FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_DIFFUSER,
+                AdapterConfigSchema.PARAM_DISABLED)) {
+            helper.fail("Config defaults must restore real Diffuser values after reload");
             return;
         }
         helper.succeed();
@@ -331,11 +331,12 @@ public final class FabricAdapterGameTests {
     public static void testAdapterConfigReload(GameTestHelper helper) {
         Path path = FabricLoader.getInstance()
             .getConfigDir().resolve("emergingtechnology-adapter.json");
-        writeConfig(path, 42, false);
+        writeConfig(path, 7, false);
         helper.succeedWhen(() -> {
-            if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_TEST_VALUE) != 42
-                || FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_ADAPTER, AdapterConfigSchema.PARAM_ENABLED)) {
-                helper.fail("Config watcher must reload new values");
+            if (FabricConfigAdapter.currentValues().getInt(AdapterConfigSchema.SECTION_DIFFUSER, DIFFUSER_RANGE) != 7
+                || FabricConfigAdapter.currentValues().getBool(AdapterConfigSchema.SECTION_DIFFUSER,
+                    AdapterConfigSchema.PARAM_DISABLED)) {
+                helper.fail("Config watcher must reload real Diffuser values");
             }
         });
     }
@@ -343,13 +344,13 @@ public final class FabricAdapterGameTests {
     // Writes the full config file with every section the gametests rely on:
     // the machine reload test writes the same shape concurrently, so partial
     // files would erase the other test's values (both tests run in parallel).
-    private static void writeConfig(Path path, int testValue, boolean enabled) {
+    private static void writeConfig(Path path, int diffuserRange, boolean disabled) {
         try {
             JsonObject root = new JsonObject();
-            JsonObject adapter = new JsonObject();
-            adapter.addProperty(AdapterConfigSchema.PARAM_TEST_VALUE, testValue);
-            adapter.addProperty(AdapterConfigSchema.PARAM_ENABLED, enabled);
-            root.add(AdapterConfigSchema.SECTION_ADAPTER, adapter);
+            JsonObject diffuser = new JsonObject();
+            diffuser.addProperty(DIFFUSER_RANGE, diffuserRange);
+            diffuser.addProperty(AdapterConfigSchema.PARAM_DISABLED, disabled);
+            root.add(AdapterConfigSchema.SECTION_DIFFUSER, diffuser);
             JsonObject biomass = new JsonObject();
             // Every config writer keeps the machine reload value, so the
             // parallel reload tests never erase each other's keys.
