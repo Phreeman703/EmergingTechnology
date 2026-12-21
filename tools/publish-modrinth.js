@@ -16,6 +16,7 @@ const dist = process.env.DIST_DIR || 'dist';
 const apiBase = process.env.MODRINTH_API_BASE || 'https://api.modrinth.com/v2';
 const gameVersion = process.env.MODRINTH_GAME_VERSION || '26.2';
 const status = process.env.MODRINTH_STATUS || 'draft';
+const updateExisting = process.env.MODRINTH_UPDATE_EXISTING === 'true';
 
 const jeiDependency = { project_id: 'u6dRKJwZ', dependency_type: 'optional' };
 const reiDependency = { project_id: 'nfn13YXA', dependency_type: 'optional' };
@@ -95,6 +96,37 @@ async function upload(loader, jar, dependencies) {
     return { versionId: result.id, metadata };
 }
 
+async function updateExistingVersion(temp, tag, receiptName, versionStatus) {
+    const existingDir = path.join(temp, `${receiptName}-existing`);
+    gh(['release', 'download', tag, receiptName, '--repo', repository, '--dir', existingDir]);
+    const receiptPath = path.join(existingDir, receiptName);
+    const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+    if (receipt.status === versionStatus) {
+        console.log(`${receiptName}: status already ${versionStatus}, skipping`);
+        return;
+    }
+
+    const response = await fetch(`${apiBase}/version/${receipt.versionId}`, {
+        method: 'PATCH',
+        headers: {
+            Authorization: token,
+            'Content-Type': 'application/json',
+            'User-Agent': 'EmergingTechnology-GitHubActions',
+        },
+        body: JSON.stringify({status: versionStatus}),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+        throw new Error(`${receiptName}: status update failed (${response.status}): ${text}`);
+    }
+
+    receipt.status = versionStatus;
+    const updatedPath = path.join(temp, receiptName);
+    fs.writeFileSync(updatedPath, JSON.stringify(receipt, null, 2) + '\n');
+    gh(['release', 'upload', tag, updatedPath, '--repo', repository, '--clobber']);
+    console.log(`${receiptName}: status updated to ${versionStatus}`);
+}
+
 async function main() {
     const existingAssetsText = gh([
         'release', 'view', tag, '--repo', repository,
@@ -119,7 +151,11 @@ async function main() {
         ]) {
             const receiptName = `modrinth-${entry.platform}-${version}.json`;
             if (existingAssets.has(receiptName)) {
-                console.log(`${entry.loader.name}: receipt ${receiptName} already exists, skipping`);
+                if (updateExisting) {
+                    await updateExistingVersion(temp, tag, receiptName, status);
+                } else {
+                    console.log(`${entry.loader.name}: receipt ${receiptName} already exists, skipping`);
+                }
                 continue;
             }
             const pendingName = `${receiptName}.pending`;
