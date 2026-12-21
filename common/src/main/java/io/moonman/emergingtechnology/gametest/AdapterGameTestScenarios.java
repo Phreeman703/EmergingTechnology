@@ -21,6 +21,7 @@ import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -114,6 +115,12 @@ public final class AdapterGameTestScenarios {
     }
 
     public static void verifyFluidSimCommitAbort(GameTestHelper helper, MachineFluidTank tank) {
+        var nutrient = BuiltInRegistries.FLUID.getOptional(ModFluidIds.NUTRIENT).orElseThrow();
+        var carbonDioxide = BuiltInRegistries.FLUID.getOptional(ModFluidIds.CARBON_DIOXIDE).orElseThrow();
+        if (nutrient.getBucket() != Items.AIR || carbonDioxide.getBucket() != Items.AIR) {
+            helper.fail("A fluid without a bucket item must return Items.AIR, not null");
+            return;
+        }
         if (tank.fill(ModFluidIds.WATER, 1500, true) != 1500 || !tank.isEmpty()) {
             helper.fail("Simulated fill must not change the tank");
             return;

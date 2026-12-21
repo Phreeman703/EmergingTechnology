@@ -28,7 +28,7 @@ subprojects {
     // removed, deprecations with replacements migrated); the rest are triaged
     // and awaiting vanilla replacements or user decisions (this-escape,
     // appendHoverText, Ingredient.items).
-    version = '1.3.30'
+    version = '1.3.31'
     group = 'io.moonman.emergingtechnology'
 
     def modVersion = version
