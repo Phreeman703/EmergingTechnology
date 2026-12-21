@@ -1,18 +1,14 @@
 package io.moonman.emergingtechnology.fabric;
 
 import io.moonman.emergingtechnology.config.MachineConfig;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.ContentBlocks;
 import io.moonman.emergingtechnology.content.ContentItems;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.content.MachineHooks;
 import io.moonman.emergingtechnology.content.blocks.FluidSourceBlock;
-import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 import io.moonman.emergingtechnology.fluid.ForeignFluidPusher;
 import io.moonman.emergingtechnology.fluid.StillFluid;
 import io.moonman.emergingtechnology.helpers.PlantAdapterHooks;
-import io.moonman.emergingtechnology.item.MachineItemStackHandler;
 import io.moonman.emergingtechnology.machines.EnergyNetwork;
 import io.moonman.emergingtechnology.machines.MachineBlockEntity;
 import io.moonman.emergingtechnology.machines.algaebioreactor.AlgaeBioreactorBlockEntity;
@@ -41,7 +37,6 @@ import io.moonman.emergingtechnology.machines.scaffolder.ScaffolderBlockEntity;
 import io.moonman.emergingtechnology.machines.scrubber.ScrubberBlockEntity;
 import io.moonman.emergingtechnology.machines.shredder.ShredderBlockEntity;
 import io.moonman.emergingtechnology.machines.speaker.SpeakerBlockEntity;
-import io.moonman.emergingtechnology.menu.AdapterProbeMenu;
 import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import java.util.Set;
@@ -71,10 +66,7 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
 
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
-
-import org.jspecify.annotations.Nullable;
 
 import team.reborn.energy.api.EnergyStorage;
 
@@ -83,8 +75,6 @@ import team.reborn.energy.api.EnergyStorage;
 // registers. The block entity type instance is created here and published
 // back to the common content holder like on the other loaders.
 public final class FabricPlatform {
-    public static final Block ADAPTER_PROBE_BLOCK = AdapterProbeContent.ADAPTER_PROBE_BLOCK;
-    public static final Item ADAPTER_PROBE_ITEM = AdapterProbeContent.ADAPTER_PROBE_ITEM;
     // The nutrient fluid objects behind the common tank identifier. The
     // slice never places them in the world; plain source fluids cover the
     // storage/Transfer API contracts.
@@ -93,16 +83,10 @@ public final class FabricPlatform {
     // Batch 4b: CO2 gas (the algae bioreactor / diffuser tank identifier).
     public static final Fluid CARBON_DIOXIDE_SOURCE = new StillFluid();
     public static final Fluid CARBON_DIOXIDE_FLOWING = new StillFluid();
-    public static @Nullable BlockEntityType<AdapterProbeBlockEntity> ADAPTER_PROBE_BLOCK_ENTITY_TYPE;
-    private static MenuType<?> adapterProbeMenuTypeInstance;
     private static MenuType<MachineMenu> biomassMenuTypeInstance;
     private static MenuType<MachineMenu> injectorMenuTypeInstance;
 
     public static void init() {
-        Identifier blockId = id(AdapterProbeContent.ADAPTER_PROBE_PATH);
-        Registry.register(BuiltInRegistries.BLOCK, blockId, ADAPTER_PROBE_BLOCK);
-        Registry.register(BuiltInRegistries.ITEM, blockId, ADAPTER_PROBE_ITEM);
-
         Registry.register(BuiltInRegistries.FLUID, id("nutrient"), NUTRIENT_SOURCE);
         Registry.register(BuiltInRegistries.FLUID, id("nutrient_flowing"), NUTRIENT_FLOWING);
         Registry.register(BuiltInRegistries.FLUID, id("carbondioxide"), CARBON_DIOXIDE_SOURCE);
@@ -145,25 +129,10 @@ public final class FabricPlatform {
         PlantAdapterHooks.installBed(
             () -> MachineContent.HYDROPONIC_BLOCK);
 
-        BlockEntityType<AdapterProbeBlockEntity> blockEntityType =
-            new BlockEntityType<>((pos, state) -> { AdapterProbeBlockEntity be = new AdapterProbeBlockEntity(pos, state); be.postConstruct(); return be; }, Set.of(ADAPTER_PROBE_BLOCK));
-        ADAPTER_PROBE_BLOCK_ENTITY_TYPE = blockEntityType;
-        AdapterProbeContent.ADAPTER_PROBE_BLOCK_ENTITY_TYPE = blockEntityType;
-        Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, blockId, blockEntityType);
-
-        MenuType<AdapterProbeMenu> menuType = new MenuType<>(
-            (windowId, inventory) -> new AdapterProbeMenu(adapterProbeMenuTypeInstance, windowId, inventory,
-                new MachineItemStackHandler(2),
-                new MachineEnergyStorage(1_000_000, 100_000, 100_000)),
-            FeatureFlags.VANILLA_SET);
-        adapterProbeMenuTypeInstance = menuType;
-        Registry.register(BuiltInRegistries.MENU, blockId, menuType);
-
         CreativeModeTab tab = FabricCreativeModeTab.builder()
             .title(Component.translatable("itemGroup.emergingtechnology.adapter"))
-            .icon(() -> new ItemStack(ADAPTER_PROBE_ITEM))
+            .icon(() -> new ItemStack(MachineContent.BIOMASS_GENERATOR_ITEM))
             .displayItems((parameters, output) -> {
-                output.accept(ADAPTER_PROBE_ITEM);
                 for (Item item : ContentItems.creativeOrder()) {
                     output.accept(item);
                 }
@@ -172,13 +141,6 @@ public final class FabricPlatform {
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("adapter"), tab);
 
         registerGenerators();
-
-        EnergyStorage.SIDED.registerForBlockEntity(
-            (blockEntity, side) -> FabricAdapters.energyStorage(blockEntity.getEnergy(), blockEntity.getEnergy()), blockEntityType);
-        FluidStorage.SIDED.registerForBlockEntity(
-            (blockEntity, side) -> FabricAdapters.fluidHandler(blockEntity.getTank()), blockEntityType);
-        ItemStorage.SIDED.registerForBlockEntity(
-            (blockEntity, side) -> ContainerStorage.of(blockEntity.getItems(), side), blockEntityType);
 
         registerMachines();
 
@@ -713,10 +675,6 @@ public final class FabricPlatform {
             new BlockEntityType<>(supplier, Set.of(block));
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id(path), type);
         return type;
-    }
-
-    public static MenuType<?> adapterProbeMenuType() {
-        return adapterProbeMenuTypeInstance;
     }
 
     public static MenuType<MachineMenu> biomassMenuType() {

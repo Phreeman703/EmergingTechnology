@@ -2,8 +2,6 @@ package io.moonman.emergingtechnology.fabric;
 
 import io.moonman.emergingtechnology.config.AdapterConfigSchema;
 import io.moonman.emergingtechnology.config.MachineConfig;
-import io.moonman.emergingtechnology.content.AdapterProbeBlockEntity;
-import io.moonman.emergingtechnology.content.AdapterProbeContent;
 import io.moonman.emergingtechnology.content.ContentItems;
 import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.fluid.ModFluidIds;
@@ -108,23 +106,6 @@ public final class FabricMachineGameTests {
             .thenSucceed();
     }
 
-    public static void testMachineEnergyPushForeign(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1, 1, 1);
-        BlockPos foreignPos = new BlockPos(2, 1, 1);
-        helper.setBlock(pos, MachineContent.BIOMASS_GENERATOR_BLOCK);
-        helper.setBlock(foreignPos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
-        BiomassGeneratorBlockEntity generator = biomassAt(helper, pos);
-        AdapterProbeBlockEntity foreign = adapterAt(helper, foreignPos);
-        if (generator == null || foreign == null) {
-            return;
-        }
-        generator.inventory().insert(0, new ItemStack(MachineContent.BIOMASS_ITEM, 2), false);
-        helper.startSequence()
-            .thenExecuteAfter(45, () -> MachineGameTestScenarios.verifyEnergyPushedToForeignTile(
-                helper, generator, foreign.getEnergy().getStored()))
-            .thenSucceed();
-    }
-
     public static void testMachineInjectorCycle(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
@@ -145,9 +126,9 @@ public final class FabricMachineGameTests {
         BlockPos sourcePos = new BlockPos(1, 1, 1);
         BlockPos targetPos = new BlockPos(2, 1, 1);
         helper.setBlock(sourcePos, MachineContent.INJECTOR_BLOCK);
-        helper.setBlock(targetPos, AdapterProbeContent.ADAPTER_PROBE_BLOCK);
+        helper.setBlock(targetPos, MachineContent.HYDROPONIC_BLOCK);
         InjectorBlockEntity source = injectorAt(helper, sourcePos);
-        AdapterProbeBlockEntity target = adapterAt(helper, targetPos);
+        HydroponicBlockEntity target = hydroponicAt(helper, targetPos);
         if (source == null || target == null) {
             return;
         }
@@ -157,7 +138,7 @@ public final class FabricMachineGameTests {
             .fill(ModFluidIds.WATER, 3000, false);
         source.inventory().insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 16), false);
         source.energyCapabilityView().receive(8000, false);
-        helper.succeedWhen(() -> MachineGameTestScenarios.verifyNutrientPushedToConsumer(helper, target.getTank()));
+        helper.succeedWhen(() -> MachineGameTestScenarios.verifyNutrientPushedToConsumer(helper, target.fluidTanks()[0]));
     }
 
     // Self-resetting defaults check: previous runs may have left reload
@@ -445,12 +426,12 @@ public final class FabricMachineGameTests {
         return machine;
     }
 
-    private static AdapterProbeBlockEntity adapterAt(GameTestHelper helper, BlockPos pos) {
-        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof AdapterProbeBlockEntity blockEntity)) {
-            helper.fail("Adapter test block entity missing");
+    private static HydroponicBlockEntity hydroponicAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof HydroponicBlockEntity machine)) {
+            helper.fail("Hydroponic grow bed block entity missing");
             return null;
         }
-        return blockEntity;
+        return machine;
     }
 
     private static ShredderBlockEntity shredderAt(GameTestHelper helper, BlockPos pos) {
@@ -494,17 +475,17 @@ public final class FabricMachineGameTests {
     }
     // Machine config hot-reload: the ONLY success path is the watcher
     // applying the new biomass value (succeedWhen retries until it fires).
-    // Writes the full config shape (adapter + biomass) so a concurrent write
-    // of the adapter tests never erases this section and vice versa.
+    // Writes real machine sections so concurrent config tests preserve each
+    // other's values.
     public static void testMachineConfigReload(GameTestHelper helper) {
         Path path = FabricLoader.getInstance()
             .getConfigDir().resolve("emergingtechnology-adapter.json");
         try {
             JsonObject root = new JsonObject();
-            JsonObject adapter = new JsonObject();
-            adapter.addProperty(AdapterConfigSchema.PARAM_TEST_VALUE, 42);
-            adapter.addProperty(AdapterConfigSchema.PARAM_ENABLED, false);
-            root.add(AdapterConfigSchema.SECTION_ADAPTER, adapter);
+            JsonObject diffuser = new JsonObject();
+            diffuser.addProperty("diffuserBaseRange", 7);
+            diffuser.addProperty(AdapterConfigSchema.PARAM_DISABLED, false);
+            root.add(AdapterConfigSchema.SECTION_DIFFUSER, diffuser);
             JsonObject biomass = new JsonObject();
             biomass.addProperty("energyGenerated", 777);
             root.add(AdapterConfigSchema.SECTION_BIOMASS, biomass);
@@ -976,7 +957,6 @@ public final class FabricMachineGameTests {
         Identifier base = Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "gametests");
         register(base.withPath(base.getPath() + "/test_machine_biomass_cycle"), FabricMachineGameTests::testMachineBiomassCycle);
         register(base.withPath(base.getPath() + "/test_machine_biomass_energy_push_consumer"), FabricMachineGameTests::testMachineBiomassEnergyPushConsumer);
-        register(base.withPath(base.getPath() + "/test_machine_energy_push_foreign"), FabricMachineGameTests::testMachineEnergyPushForeign);
         register(base.withPath(base.getPath() + "/test_machine_injector_cycle"), FabricMachineGameTests::testMachineInjectorCycle);
         register(base.withPath(base.getPath() + "/test_machine_injector_nutrient_push_consumer"), FabricMachineGameTests::testMachineInjectorNutrientPushConsumer);
         register(base.withPath(base.getPath() + "/test_machine_config"), FabricMachineGameTests::testMachineConfig);
