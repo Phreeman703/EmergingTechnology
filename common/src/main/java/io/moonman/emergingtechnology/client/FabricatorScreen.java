@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -64,8 +64,10 @@ public class FabricatorScreen extends MachineScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractLabels(graphics);
 
         // 1.12 shouldRenderButton: prev/next/play visible while idle; only
         // stop visible while printing.
@@ -81,8 +83,8 @@ public class FabricatorScreen extends MachineScreen {
             int maxProgress = menu.syncedMaxProgress();
             if (maxProgress > 0) {
                 int scaled = progress * 21 / maxProgress;
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 68, 32, 176f, 29f, 22, 22 - scaled, 256, 256);
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 68, 52, 176f, 51f, scaled, 1, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, texture, 68, 32, 176f, 29f, 22, 22 - scaled, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, texture, 68, 52, 176f, 51f, scaled, 1, 256, 256);
             }
         }
 
@@ -91,7 +93,7 @@ public class FabricatorScreen extends MachineScreen {
         int statusId = menu.syncedFabricatorStatus();
         boolean warning = statusId != 1 && statusId != 7;
         if (warning) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 90, 32, 176f, 53f, 5, 7, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, texture, 90, 32, 176f, 53f, 5, 7, 256, 256);
         }
 
         // 1.12 GuiFabricatorButton: the selected program's output icon inside
@@ -125,14 +127,14 @@ public class FabricatorScreen extends MachineScreen {
 
     private void blitButton(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, boolean visible) {
         if (visible) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sprite, x, y, 0f, 0f,
+            graphics.blit(GuiPipeline.TEXTURED, sprite, x, y, 0f, 0f,
                 BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE);
         }
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (event.button() == 0) {
+        if (event.isLeftMouse()) {
             int mouseX = (int) event.x();
             int mouseY = (int) event.y();
             boolean printing = menu.syncedFabricatorPrinting();

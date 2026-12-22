@@ -88,8 +88,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -110,6 +109,10 @@ public final class NeoForgePlatform {
         DeferredRegister.create(Registries.MENU, MachineContent.MOD_ID);
     private static final DeferredRegister<CreativeModeTab> TABS =
         DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MachineContent.MOD_ID);
+    private static final DependentDeferredRegister.MenuScreen MENU_SCREENS =
+        DependentDeferredRegister.createMenuScreens(MachineContent.MOD_ID);
+    private static final DependentDeferredRegister.BlockEntityRenderers BLOCK_ENTITY_RENDERERS =
+        DependentDeferredRegister.createBlockEntityRenderers(MachineContent.MOD_ID);
     private static final DeferredRegister<MapCodec<? extends Feature>> WORLDGEN_FEATURES =
         DeferredRegister.create(Registries.FEATURE_TYPE, MachineContent.MOD_ID);
 
@@ -242,7 +245,7 @@ public final class NeoForgePlatform {
             MachineContent.SOLAR_GLASS_BLOCK_ENTITY_TYPE = type;
             return type;
         });
-    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> WIND_BLOCK_ENTITY =
+    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WindBlockEntity>> WIND_BLOCK_ENTITY =
         BLOCK_ENTITIES.register(MachineContent.WIND_PATH, () -> {
             BlockEntityType<WindBlockEntity> type = new BlockEntityType<>(
                 (pos, state) -> {
@@ -256,7 +259,7 @@ public final class NeoForgePlatform {
             MachineContent.WIND_BLOCK_ENTITY_TYPE = type;
             return type;
         });
-    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> TIDAL_BLOCK_ENTITY =
+    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TidalGeneratorBlockEntity>> TIDAL_BLOCK_ENTITY =
         BLOCK_ENTITIES.register(MachineContent.TIDAL_GENERATOR_PATH, () -> {
             BlockEntityType<TidalGeneratorBlockEntity> type = new BlockEntityType<>(
                 (pos, state) -> {
@@ -522,7 +525,7 @@ public final class NeoForgePlatform {
         BLOCKS.register(MachineContent.HYDROPONIC_PATH, () -> MachineContent.HYDROPONIC_BLOCK);
     private static final DeferredHolder<Item, Item> HYDROPONIC_ITEM_HOLDER =
         ITEMS.register(MachineContent.HYDROPONIC_PATH, () -> MachineContent.HYDROPONIC_ITEM);
-    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> HYDROPONIC_BLOCK_ENTITY =
+    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HydroponicBlockEntity>> HYDROPONIC_BLOCK_ENTITY =
         BLOCK_ENTITIES.register(MachineContent.HYDROPONIC_PATH, () -> {
             BlockEntityType<HydroponicBlockEntity> type =
                 new BlockEntityType<>((pos, state) -> { HydroponicBlockEntity be = new HydroponicBlockEntity(pos, state); be.postConstruct(); return be; },
@@ -583,7 +586,7 @@ public final class NeoForgePlatform {
         BLOCKS.register(MachineContent.SCRUBBER_PATH, () -> MachineContent.SCRUBBER_BLOCK);
     private static final DeferredHolder<Item, Item> SCRUBBER_ITEM_HOLDER =
         ITEMS.register(MachineContent.SCRUBBER_PATH, () -> MachineContent.SCRUBBER_ITEM);
-    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SCRUBBER_BLOCK_ENTITY =
+    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScrubberBlockEntity>> SCRUBBER_BLOCK_ENTITY =
         BLOCK_ENTITIES.register(MachineContent.SCRUBBER_PATH, () -> {
             BlockEntityType<ScrubberBlockEntity> type =
                 new BlockEntityType<>((pos, state) -> { ScrubberBlockEntity be = new ScrubberBlockEntity(pos, state); be.postConstruct(); return be; },
@@ -607,7 +610,7 @@ public final class NeoForgePlatform {
         BLOCKS.register(MachineContent.HARVESTER_PATH, () -> MachineContent.HARVESTER_BLOCK);
     private static final DeferredHolder<Item, Item> HARVESTER_ITEM_HOLDER =
         ITEMS.register(MachineContent.HARVESTER_PATH, () -> MachineContent.HARVESTER_ITEM);
-    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> HARVESTER_BLOCK_ENTITY =
+    private static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HarvesterBlockEntity>> HARVESTER_BLOCK_ENTITY =
         BLOCK_ENTITIES.register(MachineContent.HARVESTER_PATH, () -> {
             BlockEntityType<HarvesterBlockEntity> type =
                 new BlockEntityType<>((pos, state) -> { HarvesterBlockEntity be = new HarvesterBlockEntity(pos, state); be.postConstruct(); return be; },
@@ -762,7 +765,6 @@ public final class NeoForgePlatform {
         MENUS.register(modEventBus);
         TABS.register(modEventBus);
         WORLDGEN_FEATURES.register(modEventBus);
-        NeoForgeFluids.FLUID_TYPES.register(modEventBus);
         NeoForgeFluids.FLUIDS.register(modEventBus);
         modEventBus.addListener(NeoForgePlatform::onRegisterCapabilities);
         modEventBus.addListener(NeoForgeFluids::onRegisterFluidModels);
@@ -808,81 +810,36 @@ public final class NeoForgePlatform {
                 return handler.insert(FluidResource.of(Fluids.WATER), amountMb, null);
             });
 
-        // Machine GUI screens (client only): NeoForge closed the vanilla
-        // MenuScreens.register — screens go through this mod-bus event.
-        modEventBus.addListener((RegisterMenuScreensEvent event) -> {
-            event.register(BIOMASS_MENU.get(),
-                BiomassGeneratorScreen::new);
-            event.register(INJECTOR_MENU.get(),
-                InjectorScreen::new);
-            event.register(BATTERY_MENU.get(),
-                BatteryScreen::new);
-            event.register(SHREDDER_MENU.get(),
-                ShredderScreen::new);
-            event.register(PROCESSOR_MENU.get(),
-                ProcessorScreen::new);
-            event.register(COOKER_MENU.get(),
-                CookerScreen::new);
-            event.register(COLLECTOR_MENU.get(),
-                CollectorScreen::new);
-            event.register(OPTIMISER_MENU.get(),
-                OptimiserScreen::new);
-            event.register(FABRICATOR_MENU.get(),
-                FabricatorScreen::new);
-            event.register(BIOREACTOR_MENU.get(),
-                BioreactorScreen::new);
-            event.register(ALGAEBIOREACTOR_MENU.get(),
-                AlgaeBioreactorScreen::new);
-            event.register(DIFFUSER_MENU.get(),
-                DiffuserScreen::new);
-            event.register(LIGHT_MENU.get(),
-                LightScreen::new);
-            event.register(HYDROPONIC_MENU.get(),
-                HydroponicScreen::new);
-            event.register(SCAFFOLDER_MENU.get(),
-                ScaffolderScreen::new);
-            event.register(SCRUBBER_MENU.get(),
-                ScrubberScreen::new);
-            event.register(HARVESTER_MENU.get(),
-                HarvesterScreen::new);
-            event.register(AQUAPONIC_MENU.get(),
-                AquaponicScreen::new);
-        });
+        MENU_SCREENS.registerScreen(BIOMASS_MENU, BiomassGeneratorScreen::new);
+        MENU_SCREENS.registerScreen(INJECTOR_MENU, InjectorScreen::new);
+        MENU_SCREENS.registerScreen(BATTERY_MENU, BatteryScreen::new);
+        MENU_SCREENS.registerScreen(SHREDDER_MENU, ShredderScreen::new);
+        MENU_SCREENS.registerScreen(PROCESSOR_MENU, ProcessorScreen::new);
+        MENU_SCREENS.registerScreen(COOKER_MENU, CookerScreen::new);
+        MENU_SCREENS.registerScreen(COLLECTOR_MENU, CollectorScreen::new);
+        MENU_SCREENS.registerScreen(OPTIMISER_MENU, OptimiserScreen::new);
+        MENU_SCREENS.registerScreen(FABRICATOR_MENU, FabricatorScreen::new);
+        MENU_SCREENS.registerScreen(BIOREACTOR_MENU, BioreactorScreen::new);
+        MENU_SCREENS.registerScreen(ALGAEBIOREACTOR_MENU, AlgaeBioreactorScreen::new);
+        MENU_SCREENS.registerScreen(DIFFUSER_MENU, DiffuserScreen::new);
+        MENU_SCREENS.registerScreen(LIGHT_MENU, LightScreen::new);
+        MENU_SCREENS.registerScreen(HYDROPONIC_MENU, HydroponicScreen::new);
+        MENU_SCREENS.registerScreen(SCAFFOLDER_MENU, ScaffolderScreen::new);
+        MENU_SCREENS.registerScreen(SCRUBBER_MENU, ScrubberScreen::new);
+        MENU_SCREENS.registerScreen(HARVESTER_MENU, HarvesterScreen::new);
+        MENU_SCREENS.registerScreen(AQUAPONIC_MENU, AquaponicScreen::new);
+        MENU_SCREENS.register(modEventBus);
 
         registerClientRenderers(modEventBus);
     }
 
-    // Machine content holders stay BlockEntityType<?> in common, so every
-    // platform registration narrows them to the exact type it just published —
-    // the cast is safe by construction (same instance, assigned a few lines up).
-    @SuppressWarnings("unchecked")
     private static void registerClientRenderers(IEventBus modEventBus) {
-        // beta.108: wind/tidal rotor renderers (batch 6 pull-forward).
-        modEventBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
-            event.registerBlockEntityRenderer(
-                (BlockEntityType<WindBlockEntity>)
-                    MachineContent.WIND_BLOCK_ENTITY_TYPE,
-                WindTurbineRenderer::new);
-            event.registerBlockEntityRenderer(
-                (BlockEntityType<TidalGeneratorBlockEntity>)
-                    MachineContent.TIDAL_BLOCK_ENTITY_TYPE,
-                TidalTurbineRenderer::new);
-            // beta.116 (batch 6): the harvester swinging arm + the grow bed
-            // medium/water content.
-            event.registerBlockEntityRenderer(
-                (BlockEntityType<HarvesterBlockEntity>)
-                    MachineContent.HARVESTER_BLOCK_ENTITY_TYPE,
-                HarvesterArmRenderer::new);
-            event.registerBlockEntityRenderer(
-                (BlockEntityType<HydroponicBlockEntity>)
-                    MachineContent.HYDROPONIC_BLOCK_ENTITY_TYPE,
-                HydroponicContentRenderer::new);
-            // beta.121: the scrubber fan BER (the stable ScrubberTurbineRenderer).
-            event.registerBlockEntityRenderer(
-                (BlockEntityType<ScrubberBlockEntity>)
-                    MachineContent.SCRUBBER_BLOCK_ENTITY_TYPE,
-                ScrubberTurbineRenderer::new);
-        });
+        BLOCK_ENTITY_RENDERERS.registerRenderer(WIND_BLOCK_ENTITY, WindTurbineRenderer::new);
+        BLOCK_ENTITY_RENDERERS.registerRenderer(TIDAL_BLOCK_ENTITY, TidalTurbineRenderer::new);
+        BLOCK_ENTITY_RENDERERS.registerRenderer(HARVESTER_BLOCK_ENTITY, HarvesterArmRenderer::new);
+        BLOCK_ENTITY_RENDERERS.registerRenderer(HYDROPONIC_BLOCK_ENTITY, HydroponicContentRenderer::new);
+        BLOCK_ENTITY_RENDERERS.registerRenderer(SCRUBBER_BLOCK_ENTITY, ScrubberTurbineRenderer::new);
+        BLOCK_ENTITY_RENDERERS.register(modEventBus);
     }
 
     private static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {

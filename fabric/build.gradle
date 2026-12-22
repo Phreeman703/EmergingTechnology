@@ -31,17 +31,17 @@ if (quickPlayWorld != null) {
 }
 
 dependencies {
-    minecraft 'com.mojang:minecraft:26.3'
+    minecraft 'com.mojang:minecraft:26.4.1'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
-    implementation 'net.fabricmc.fabric-api:fabric-api:0.169.0+26.3'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.4.1'
     implementation 'teamreborn:energy:5.0.0'
     implementation project(':common')
     implementation project(':jei')
     implementation project(':rei')
     if (!project.hasProperty('etNoJei')) {
-        runtimeOnly 'mezz.jei:jei-26.3-fabric:31.25.0.136'
+        runtimeOnly 'mezz.jei:jei-26.4-fabric:32.5.0.16'
     }
     if (!project.hasProperty('etNoRei')) {
-        runtimeOnly 'me.shedaniel:RoughlyEnoughItems-fabric:26.3.825'
+        runtimeOnly 'me.shedaniel:RoughlyEnoughItems-fabric:26.4.827'
     }
 }

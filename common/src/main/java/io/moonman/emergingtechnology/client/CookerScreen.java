@@ -4,7 +4,7 @@ import io.moonman.emergingtechnology.machines.cooker.CookerBlockEntity;
 import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -22,8 +22,10 @@ public class CookerScreen extends MachineScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractLabels(graphics);
 
         // Heat bar in the primary slot (same sprite geometry as the water bar),
         // hover tooltip with the numeric heat reading like the 1.12
@@ -31,7 +33,7 @@ public class CookerScreen extends MachineScreen {
         int heat = menu.syncedHeat();
         if (heat > 0) {
             int width = heat * 37 / CookerBlockEntity.HEAT_CAPACITY;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, GUI_WIDTH - 44, 8, 176f, 0f, width, 7, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, texture, GUI_WIDTH - 44, 8, 176f, 0f, width, 7, 256, 256);
         }
         barTooltip(graphics, mouseX, mouseY, GUI_WIDTH - 56, 4, 52, 14,
             "label.heat", heat, CookerBlockEntity.HEAT_CAPACITY, "K");

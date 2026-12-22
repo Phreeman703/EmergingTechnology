@@ -460,7 +460,7 @@ public class HarvesterBlockEntity extends MachineBlockEntity {
             default -> 0.0F;
         };
         float yawDiff = Mth.wrapDegrees(targetYaw - this.clientYaw);
-        this.clientYaw += Mth.clamp(yawDiff, -15.0F, 15.0F);
+        this.clientYaw += Math.max(-15.0F, Math.min(15.0F, yawDiff));
 
         boolean working = state.hasProperty(HarvesterBlock.WORKING) && state.getValue(HarvesterBlock.WORKING);
         this.swingScale = working

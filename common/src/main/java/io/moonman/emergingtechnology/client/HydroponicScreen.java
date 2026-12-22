@@ -40,8 +40,10 @@ public class HydroponicScreen extends MachineScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractLabels(graphics);
 
         ItemStack contents = this.menu.getSlot(0).getItem();
         int growthMedium = this.menu.syncedGrowthMedium();

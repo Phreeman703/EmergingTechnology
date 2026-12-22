@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -56,18 +56,20 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
 
         // Machine background (screen coordinates): MUST be drawn in
         // extractBackground — it runs BEFORE the widgets (vanilla
         // CraftingScreen does the same).
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, this.leftPos, this.topPos,
+        graphics.blit(GuiPipeline.TEXTURED, texture, this.leftPos, this.topPos,
             0f, 0f, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // Labels (positions per the 1.12 GuiHelper: name top-left, "Inventory"
         // above the hotbar at the right; both are language-bound Components).
         // Title auto-fit: scale down when wider than the space left of the
@@ -100,7 +102,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         int fluid = machineMenu.syncedFluid();
         if (hasFluid && fluid > 0) {
             int width = fluid * 37 / machineMenu.syncedMaxFluid();
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, GUI_WIDTH - 44, 8, 176f, 0f, width, 7, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, texture, GUI_WIDTH - 44, 8, 176f, 0f, width, 7, 256, 256);
         }
 
         int energy = machineMenu.syncedEnergy();
@@ -111,7 +113,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             // at (131,8) and energy at (131,23)).
             int energyY = (hasFluid || (nutrientIsGas() && hasNutrient)) ? 23 : 8;
             int width = energy * 37 / maxEnergy;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, GUI_WIDTH - 44, energyY, 176f, 9f, width, 7, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, texture, GUI_WIDTH - 44, energyY, 176f, 9f, width, 7, 256, 256);
         }
 
         // Nutrient bar (machines with a nutrient tank), 1.12 InjectorGui
@@ -122,10 +124,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         if (hasNutrient && nutrient > 0) {
             int width = nutrient * 37 / machineMenu.syncedMaxNutrient();
             if (nutrientIsGas() && !hasFluid) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, GUI_WIDTH - 44, 8, 176f, 29f, width, 7, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, texture, GUI_WIDTH - 44, 8, 176f, 29f, width, 7, 256, 256);
             } else {
                 int[] pos = nutrientBarPosition();
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, pos[0], pos[1], pos[2], pos[3], width, 7, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, texture, pos[0], pos[1], pos[2], pos[3], width, 7, 256, 256);
             }
         }
 
@@ -135,7 +137,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             int maxProgress = machineMenu.syncedMaxProgress();
             if (maxProgress > 0 && progress > 0) {
                 int width = progress * 34 / maxProgress;
-                graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 39, 38, 176f, 18f, width, 10, 256, 256);
+                graphics.blit(GuiPipeline.TEXTURED, texture, 39, 38, 176f, 18f, width, 10, 256, 256);
             }
             // 1.12 getProgressIndicator: "Progress: N%" over the arrow,
             // region (39,38)-(73,48) (hardcoded English in 1.12).

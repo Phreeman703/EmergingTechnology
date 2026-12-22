@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -85,8 +85,10 @@ public class OptimiserScreen extends MachineScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractLabels(graphics);
 
         int targetTotal = menu.syncedOptTargetTotal();
         Component targetLabel = Component.translatable(TARGETS_LABEL, targetTotal);
@@ -101,9 +103,9 @@ public class OptimiserScreen extends MachineScreen {
         for (int row = 0; row < ROWS; row++) {
             int value = boostValue(row);
             allocated += value;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, DOWN, DOWN_X, ROW_Y + (row * ROW_STEP),
+            graphics.blit(GuiPipeline.TEXTURED, DOWN, DOWN_X, ROW_Y + (row * ROW_STEP),
                 0f, 0f, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, UP, UP_X, ROW_Y + (row * ROW_STEP),
+            graphics.blit(GuiPipeline.TEXTURED, UP, UP_X, ROW_Y + (row * ROW_STEP),
                 0f, 0f, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE);
             graphics.text(this.font, String.valueOf(value), VALUE_X, VALUE_Y + (row * ROW_STEP), VALUE_COLOUR, false);
         }
@@ -154,7 +156,7 @@ public class OptimiserScreen extends MachineScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (event.button() == 0) {
+        if (event.isLeftMouse()) {
             int mouseX = (int) event.x();
             int mouseY = (int) event.y();
             for (int row = 0; row < ROWS; row++) {

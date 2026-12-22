@@ -18,7 +18,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 
@@ -83,29 +84,29 @@ public final class ContentBlocks {
         if (BLOCKS != null) {
             return;
         }
-        FRAME = new ETFrame(props(FRAME_KEY, MapColor.METAL, SoundType.METAL, 1.0F).noOcclusion());
-        LADDER = new ETLadder(props(LADDER_KEY, MapColor.METAL, SoundType.STONE, 1.0F).noOcclusion());
+        FRAME = new ETFrame(props(FRAME_KEY, MapColor.METAL, BlockSoundSets.METAL, 1.0F).noOcclusion());
+        LADDER = new ETLadder(props(LADDER_KEY, MapColor.METAL, BlockSoundSets.STONE, 1.0F).noOcclusion());
         AQUAPONIC_GLASS = new ETAquaponicGlass(
-            props(AQUAPONIC_GLASS_KEY, MapColor.NONE, SoundType.STONE, 1.0F).noOcclusion());
-        AQUAPONIC_BASE = new Block(props(AQUAPONIC_BASE_KEY, MapColor.STONE, SoundType.STONE, 2.0F));
-        AQUAPONIC_BLOCK = new Block(props(AQUAPONIC_BLOCK_KEY, MapColor.STONE, SoundType.STONE, 2.0F));
-        PLASTIC_BLOCK = new Block(props(PLASTIC_BLOCK_KEY, MapColor.STONE, SoundType.STONE, 2.0F));
+            props(AQUAPONIC_GLASS_KEY, MapColor.NONE, BlockSoundSets.STONE, 1.0F).noOcclusion());
+        AQUAPONIC_BASE = new Block(props(AQUAPONIC_BASE_KEY, MapColor.STONE, BlockSoundSets.STONE, 2.0F));
+        AQUAPONIC_BLOCK = new Block(props(AQUAPONIC_BLOCK_KEY, MapColor.STONE, BlockSoundSets.STONE, 2.0F));
+        PLASTIC_BLOCK = new Block(props(PLASTIC_BLOCK_KEY, MapColor.STONE, BlockSoundSets.STONE, 2.0F));
         CLEAR_PLASTIC_BLOCK = new ETClearPlasticBlock(
-            props(CLEAR_PLASTIC_KEY, MapColor.NONE, SoundType.STONE, 1.0F).noOcclusion());
-        MACHINE_CASE = new Block(props(MACHINE_CASE_KEY, MapColor.METAL, SoundType.METAL, 1.0F).noOcclusion());
-        SHREDDED_PLANT_BLOCK = new Block(props(SHREDDED_PLANT_KEY, MapColor.PLANT, SoundType.GRASS, 1.0F));
-        SHREDDED_PLASTIC_BLOCK = new Block(props(SHREDDED_PLASTIC_KEY, MapColor.STONE, SoundType.STONE, 1.0F));
-        SHREDDED_STARCH_BLOCK = new Block(props(SHREDDED_STARCH_KEY, MapColor.PLANT, SoundType.GRASS, 1.0F));
-        BIOCHAR_BLOCK = new Block(props(BIOCHAR_BLOCK_KEY, MapColor.WOOD, SoundType.WOOD, 1.0F));
+            props(CLEAR_PLASTIC_KEY, MapColor.NONE, BlockSoundSets.STONE, 1.0F).noOcclusion());
+        MACHINE_CASE = new Block(props(MACHINE_CASE_KEY, MapColor.METAL, BlockSoundSets.METAL, 1.0F).noOcclusion());
+        SHREDDED_PLANT_BLOCK = new Block(props(SHREDDED_PLANT_KEY, MapColor.PLANT, BlockSoundSets.GRASS, 1.0F));
+        SHREDDED_PLASTIC_BLOCK = new Block(props(SHREDDED_PLASTIC_KEY, MapColor.STONE, BlockSoundSets.STONE, 1.0F));
+        SHREDDED_STARCH_BLOCK = new Block(props(SHREDDED_STARCH_KEY, MapColor.PLANT, BlockSoundSets.GRASS, 1.0F));
+        BIOCHAR_BLOCK = new Block(props(BIOCHAR_BLOCK_KEY, MapColor.WOOD, BlockSoundSets.WOOD, 1.0F));
         TORCH = new ETTorch(
-            props(TORCH_KEY, MapColor.COLOR_YELLOW, SoundType.GLASS, 1.0F).noOcclusion().noCollision()
+            props(TORCH_KEY, MapColor.COLOR_YELLOW, BlockSoundSets.GLASS, 1.0F).noOcclusion().noCollision()
                 .lightLevel(state -> 15));
         POLLUTED_DIRT = polluted(POLLUTED_DIRT_KEY, MapColor.DIRT,
-            SoundType.GRAVEL, 1.0F, () -> Blocks.DIRT);
+            BlockSoundSets.GRAVEL, 1.0F, () -> Blocks.DIRT);
         POLLUTED_GRAVEL = polluted(POLLUTED_GRAVEL_KEY, MapColor.COLOR_GRAY,
-            SoundType.GRAVEL, 1.0F, () -> Blocks.GRAVEL);
+            BlockSoundSets.GRAVEL, 1.0F, () -> Blocks.GRAVEL);
         POLLUTED_SAND = polluted(POLLUTED_SAND_KEY, MapColor.SAND,
-            SoundType.SAND, 1.0F, () -> Blocks.SAND);
+            BlockSoundSets.SAND, 1.0F, () -> Blocks.SAND);
 
         List<BlockEntry> list = new ArrayList<>();
         list.add(new BlockEntry(FRAME_PATH, FRAME));
@@ -152,13 +153,13 @@ public final class ContentBlocks {
         return Collections.unmodifiableList(BLOCKS);
     }
 
-    private static PollutedBlock polluted(ResourceKey<Block> key, MapColor color, SoundType sound, float strength,
+    private static PollutedBlock polluted(ResourceKey<Block> key, MapColor color, ResourceKey<BlockSoundSet> sound, float strength,
         Supplier<Block> convertsTo) {
         return new PollutedBlock(props(key, color, sound, strength), convertsTo,
             () -> ContentItems.PLASTIC_WASTE);
     }
 
-    private static Properties props(ResourceKey<Block> key, MapColor color, SoundType sound, float strength) {
+    private static Properties props(ResourceKey<Block> key, MapColor color, ResourceKey<BlockSoundSet> sound, float strength) {
         return Properties.of().setId(key).mapColor(color).sound(sound).strength(strength);
     }
 

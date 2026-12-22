@@ -120,8 +120,9 @@ public final class AdapterGameTestScenarios {
     public static void verifyFluidSimCommitAbort(GameTestHelper helper, MachineFluidTank tank) {
         var nutrient = BuiltInRegistries.FLUID.getOptional(ModFluidIds.NUTRIENT).orElseThrow();
         var carbonDioxide = BuiltInRegistries.FLUID.getOptional(ModFluidIds.CARBON_DIOXIDE).orElseThrow();
-        if (nutrient.getBucket() != Items.AIR || carbonDioxide.getBucket() != Items.AIR) {
-            helper.fail("A fluid without a bucket item must return Items.AIR, not null");
+        var emptyBucketItem = BuiltInRegistries.ITEM.getResourceKey(Items.AIR).orElseThrow();
+        if (!emptyBucketItem.equals(nutrient.getBucket()) || !emptyBucketItem.equals(carbonDioxide.getBucket())) {
+            helper.fail("A fluid without a bucket item must return the air item key, not null");
             return;
         }
         if (tank.fill(ModFluidIds.WATER, 1500, true) != 1500 || !tank.isEmpty()) {

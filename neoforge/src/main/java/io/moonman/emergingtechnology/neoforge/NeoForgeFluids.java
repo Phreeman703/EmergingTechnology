@@ -4,8 +4,6 @@ import io.moonman.emergingtechnology.content.MachineContent;
 import io.moonman.emergingtechnology.fluid.ModFluidIds;
 import io.moonman.emergingtechnology.fluid.StillFluid;
 
-import java.util.function.Supplier;
-
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.registries.Registries;
@@ -13,35 +11,30 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.Fluid;
 
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public final class NeoForgeFluids {
-    public static final DeferredRegister<FluidType> FLUID_TYPES =
-        DeferredRegister.create(NeoForgeRegistries.FLUID_TYPES, MachineContent.MOD_ID);
+    private static final String CARBON_DIOXIDE_MODEL = "block/carbondioxide";
+
     public static final DeferredRegister<Fluid> FLUIDS =
         DeferredRegister.create(Registries.FLUID, MachineContent.MOD_ID);
 
-    public static final DeferredHolder<FluidType, FluidType> NUTRIENT_TYPE = FLUID_TYPES.register(
-        ModFluidIds.NUTRIENT_PATH, () -> new FluidType(properties(ModFluidIds.NUTRIENT_PATH, 1000, 1000)));
-    public static final DeferredHolder<FluidType, FluidType> CARBON_DIOXIDE_TYPE = FLUID_TYPES.register(
-        ModFluidIds.CARBON_DIOXIDE_PATH, () -> new FluidType(properties(ModFluidIds.CARBON_DIOXIDE_PATH, -10, 40)));
-
     public static final DeferredHolder<Fluid, Fluid> NUTRIENT_SOURCE = FLUIDS.register(ModFluidIds.NUTRIENT_PATH,
-        () -> new TypedStillFluid(NUTRIENT_TYPE));
+        () -> namedFluid(ModFluidIds.NUTRIENT_PATH));
     public static final DeferredHolder<Fluid, Fluid> NUTRIENT_FLOWING = FLUIDS.register(
-        ModFluidIds.NUTRIENT_PATH + "_flowing", () -> new TypedStillFluid(NUTRIENT_TYPE));
-    public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_SOURCE = FLUIDS.register(
-        ModFluidIds.CARBON_DIOXIDE_PATH, () -> new TypedStillFluid(CARBON_DIOXIDE_TYPE));
+        ModFluidIds.NUTRIENT_PATH + "_flowing", () -> namedFluid(ModFluidIds.NUTRIENT_PATH));
+    public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_SOURCE = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH,
+        () -> namedFluid(ModFluidIds.CARBON_DIOXIDE_PATH));
     public static final DeferredHolder<Fluid, Fluid> CARBON_DIOXIDE_FLOWING = FLUIDS.register(
-        ModFluidIds.CARBON_DIOXIDE_PATH + "_flowing", () -> new TypedStillFluid(CARBON_DIOXIDE_TYPE));
+        ModFluidIds.CARBON_DIOXIDE_PATH + "_flowing", () -> namedFluid(ModFluidIds.CARBON_DIOXIDE_PATH));
 
     public static void onRegisterFluidModels(RegisterFluidModelsEvent event) {
-        event.register(model("block/nutrient_still", "block/nutrient_flow"), NUTRIENT_SOURCE, NUTRIENT_FLOWING);
-        event.register(model("block/carbondioxide", "block/carbondioxide"), CARBON_DIOXIDE_SOURCE,
-            CARBON_DIOXIDE_FLOWING);
+        event.register(NUTRIENT_SOURCE, model("block/nutrient_still", "block/nutrient_flow"));
+        event.register(NUTRIENT_FLOWING, model("block/nutrient_still", "block/nutrient_flow"));
+        event.register(CARBON_DIOXIDE_SOURCE, model(CARBON_DIOXIDE_MODEL, CARBON_DIOXIDE_MODEL));
+        event.register(CARBON_DIOXIDE_FLOWING, model(CARBON_DIOXIDE_MODEL, CARBON_DIOXIDE_MODEL));
     }
 
     private static FluidModel.Unbaked model(String still, String flowing) {
@@ -50,28 +43,20 @@ public final class NeoForgeFluids {
         return new FluidModel.Unbaked(stillMaterial, flowingMaterial, stillMaterial, null);
     }
 
-    private static FluidType.Properties properties(String name, int density, int viscosity) {
-        return FluidType.Properties.create()
-            .descriptionId("fluid." + MachineContent.MOD_ID + "." + name)
-            .density(density)
-            .viscosity(viscosity)
-            .temperature(300)
-            .canPushEntity(false)
-            .canSwim(false)
-            .canDrown(false)
-            .supportsBoating(false);
+    private static StillFluid namedFluid(String name) {
+        return new NamedStillFluid("fluid." + MachineContent.MOD_ID + "." + name);
     }
 
-    private static final class TypedStillFluid extends StillFluid {
-        private final Supplier<FluidType> type;
+    private static final class NamedStillFluid extends StillFluid {
+        private final String descriptionId;
 
-        private TypedStillFluid(Supplier<FluidType> type) {
-            this.type = type;
+        private NamedStillFluid(String descriptionId) {
+            this.descriptionId = descriptionId;
         }
 
         @Override
-        public FluidType getFluidType() {
-            return type.get();
+        public String getDescriptionId(FluidStack stack) {
+            return descriptionId;
         }
     }
 

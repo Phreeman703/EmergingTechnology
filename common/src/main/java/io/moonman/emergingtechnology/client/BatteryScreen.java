@@ -5,9 +5,9 @@ import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
 import io.moonman.emergingtechnology.menu.MachineMenu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -55,8 +55,10 @@ public class BatteryScreen extends MachineScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractLabels(graphics);
 
         MachineMenu machineMenu = this.menu;
         int sides = machineMenu.syncedSides();
@@ -68,7 +70,7 @@ public class BatteryScreen extends MachineScreen {
             Identifier icon = isInput ? ON : OFF;
             int iconX = isInput ? BUTTON_X_ON : BUTTON_X_OFF;
             int iconY = BUTTON_Y_START + (i * BUTTON_STEP);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, icon, iconX, iconY,
+            graphics.blit(GuiPipeline.TEXTURED, icon, iconX, iconY,
                 0f, 0f, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE);
         }
 
@@ -100,7 +102,7 @@ public class BatteryScreen extends MachineScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (event.button() == 0) {
+        if (event.isLeftMouse()) {
             int mouseX = (int) event.x();
             int mouseY = (int) event.y();
             for (int i = 0; i < SIDES.length; i++) {

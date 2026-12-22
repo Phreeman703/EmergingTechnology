@@ -52,6 +52,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
@@ -70,9 +71,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.TagValueInput;
 
@@ -808,15 +809,15 @@ public final class RegressionGameTestScenarios {
             MachineContent.AQUAPONIC_PORT_BLOCK);
         for (Block block : machines) {
             var state = block.defaultBlockState();
-            if (state.getMapColor(helper.getLevel(), BlockPos.ZERO) != MapColor.METAL || state.getSoundType() != SoundType.METAL) {
+            if (state.getMapColor(helper.getLevel(), BlockPos.ZERO) != MapColor.METAL || !state.getSounds().equals(Optional.of(BlockSoundSets.METAL))) {
                 helper.fail("Machine block properties must be metal/metal: " + block);
                 return;
             }
         }
         if (MachineContent.SOLAR_GLASS_MACHINE_BLOCK.defaultBlockState().getMapColor(helper.getLevel(), BlockPos.ZERO) != MapColor.COLOR_LIGHT_GRAY
-            || MachineContent.SOLAR_GLASS_MACHINE_BLOCK.defaultBlockState().getSoundType() != SoundType.METAL
+            || !MachineContent.SOLAR_GLASS_MACHINE_BLOCK.defaultBlockState().getSounds().equals(Optional.of(BlockSoundSets.METAL))
             || MachineContent.LIGHT_BLOCK.defaultBlockState().getMapColor(helper.getLevel(), BlockPos.ZERO) != MapColor.COLOR_LIGHT_GRAY
-            || MachineContent.LIGHT_BLOCK.defaultBlockState().getSoundType() != SoundType.GLASS) {
+            || !MachineContent.LIGHT_BLOCK.defaultBlockState().getSounds().equals(Optional.of(BlockSoundSets.GLASS))) {
             helper.fail("Solar Glass and Grow Light must retain their specialised block properties");
             return;
         }

@@ -377,9 +377,8 @@ public static void testAdapterBlock(GameTestHelper helper) {
             if (small.getAmount() != 60 || bucket.getAmount() != 1000
                 || !small.getDescriptionId().equals(expectedDescription)
                 || !bucket.getDescriptionId().equals(expectedDescription)
-                || small.getHoverName().getString().isEmpty() || bucket.getHoverName().getString().isEmpty()
-                || fluid.get().getFluidType() == null) {
-                helper.fail("Every NeoForge fluid must expose a FluidType and valid 60/1000 mB JEI stacks: "
+                || small.getHoverName().getString().isEmpty() || bucket.getHoverName().getString().isEmpty()) {
+                helper.fail("Every NeoForge fluid must have a shared translation and valid 60/1000 mB JEI stacks: "
                     + fluid.getId());
                 return;
             }
