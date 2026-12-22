@@ -7,7 +7,7 @@ loom {
 }
 
 dependencies {
-    minecraft 'com.mojang:minecraft:26.3'
+    minecraft 'com.mojang:minecraft:26.4.1'
     // Plant adapter mixins: compile-only against the Mixin API (transitively
     // provided by the fabric-loader artifact; the annotation API is identical
     // to the runtime mixin shipped by Forge/NeoForge). No loader imports in

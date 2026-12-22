@@ -569,20 +569,22 @@ public final class ForgePlatform {
     // real vanilla LiquidBlocks (1:1 with the stable ModFluids.makeFluidBlock).
     private static final RegistryObject<Block> NUTRIENT_BLOCK_RO =
         BLOCKS.register("nutrientblock", () -> new LiquidBlock(
-            () -> ForgeFluids.NUTRIENT_SOURCE.get(),
+            ForgeFluids.NUTRIENT_SOURCE.get(),
             BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK,
                     Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "nutrientblock")))
                 .noCollision().strength(100.0F).noLootTable()
-                .pushReaction(PushReaction.POPPED)));
+                .pushReaction(PushReaction.POPPED)) {
+        });
     private static final RegistryObject<Block> CARBON_DIOXIDE_BLOCK_RO =
         BLOCKS.register("carbondioxideblock", () -> new LiquidBlock(
-            () -> ForgeFluids.CARBON_DIOXIDE_SOURCE.get(),
+            ForgeFluids.CARBON_DIOXIDE_SOURCE.get(),
             BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK,
                     Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "carbondioxideblock")))
                 .noCollision().strength(100.0F).noLootTable()
-                .pushReaction(PushReaction.POPPED)));
+                .pushReaction(PushReaction.POPPED)) {
+        });
 
 
     // biomass/biochar/fertilizer items now live in ContentItems.itemPaths()

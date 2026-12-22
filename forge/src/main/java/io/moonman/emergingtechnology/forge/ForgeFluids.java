@@ -5,7 +5,11 @@ import io.moonman.emergingtechnology.fluid.ModFluidIds;
 
 import java.util.function.Consumer;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -28,10 +32,10 @@ public final class ForgeFluids {
         () -> makeType(ModFluidIds.NUTRIENT_PATH, 1000, 1000, 300,
             Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "block/nutrient_still"),
             Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "block/nutrient_flow")));
-    public static final RegistryObject<ForgeFlowingFluid.Source> NUTRIENT_SOURCE = FLUIDS.register(ModFluidIds.NUTRIENT_PATH,
-        () -> new ForgeFlowingFluid.Source(nutrientProperties()));
-    public static final RegistryObject<ForgeFlowingFluid.Flowing> NUTRIENT_FLOWING = FLUIDS.register(ModFluidIds.NUTRIENT_PATH + "_flowing",
-        () -> new ForgeFlowingFluid.Flowing(nutrientProperties()));
+    public static final RegistryObject<ForgeFlowingFluid> NUTRIENT_SOURCE = FLUIDS.register(ModFluidIds.NUTRIENT_PATH,
+        () -> new ForgeFlowingFluid(bucketlessProperties(), nutrientProperties()));
+    public static final RegistryObject<ForgeFlowingFluid> NUTRIENT_FLOWING = FLUIDS.register(ModFluidIds.NUTRIENT_PATH + "_flowing",
+        () -> new ForgeFlowingFluid(bucketlessProperties(), nutrientProperties()));
 
     // Batch 4b: CO2 gas (a real gas: negative density, no swimming). The
     // registry ids match the common tank identifier, so the adapter fluid
@@ -42,21 +46,29 @@ public final class ForgeFluids {
         () -> makeType(ModFluidIds.CARBON_DIOXIDE_PATH, -10, 40, 300,
             Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "block/carbondioxide"),
             Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "block/carbondioxide")));
-    public static final RegistryObject<ForgeFlowingFluid.Source> CARBON_DIOXIDE_SOURCE = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH,
-        () -> new ForgeFlowingFluid.Source(carbondioxideProperties()));
-    public static final RegistryObject<ForgeFlowingFluid.Flowing> CARBON_DIOXIDE_FLOWING = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH + "_flowing",
-        () -> new ForgeFlowingFluid.Flowing(carbondioxideProperties()));
+    public static final RegistryObject<ForgeFlowingFluid> CARBON_DIOXIDE_SOURCE = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH,
+        () -> new ForgeFlowingFluid(bucketlessProperties(), carbondioxideProperties()));
+    public static final RegistryObject<ForgeFlowingFluid> CARBON_DIOXIDE_FLOWING = FLUIDS.register(ModFluidIds.CARBON_DIOXIDE_PATH + "_flowing",
+        () -> new ForgeFlowingFluid(bucketlessProperties(), carbondioxideProperties()));
 
     private ForgeFluids() {
     }
 
+    private static Fluid.Properties bucketlessProperties() {
+        return Fluid.Properties.of().bucketItem(emptyBucketItem());
+    }
+
+    private static ResourceKey<Item> emptyBucketItem() {
+        return BuiltInRegistries.ITEM.getResourceKey(Items.AIR).orElseThrow();
+    }
+
     private static ForgeFlowingFluid.Properties nutrientProperties() {
-        return new ForgeFlowingFluid.Properties(NUTRIENT_TYPE, NUTRIENT_SOURCE, NUTRIENT_FLOWING)
+        return new ForgeFlowingFluid.Properties(NUTRIENT_TYPE)
             .slopeFindDistance(4).levelDecreasePerBlock(1).tickRate(20).explosionResistance(1.0F);
     }
 
     private static ForgeFlowingFluid.Properties carbondioxideProperties() {
-        return new ForgeFlowingFluid.Properties(CARBON_DIOXIDE_TYPE, CARBON_DIOXIDE_SOURCE, CARBON_DIOXIDE_FLOWING)
+        return new ForgeFlowingFluid.Properties(CARBON_DIOXIDE_TYPE)
             .slopeFindDistance(4).levelDecreasePerBlock(1).tickRate(20).explosionResistance(1.0F);
     }
 

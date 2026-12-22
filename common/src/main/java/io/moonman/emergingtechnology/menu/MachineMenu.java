@@ -236,7 +236,7 @@ public class MachineMenu extends AbstractContainerMenu {
         if (handler != null) {
             int[][] layout = machine != null ? machine.slotLayout() : clientLayoutFor(type);
             for (int[] spec : layout) {
-                addSlot(new Slot(handler, spec[0], spec[1], spec[2]) {
+                addSlot(new Slot(handler, spec[0], spec[1], spec[2], Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         // The handler carries the machine's rules: input
@@ -320,12 +320,12 @@ public class MachineMenu extends AbstractContainerMenu {
         if (!battery) {
             for (int row = 0; row < 3; row++) {
                 for (int col = 0; col < 9; col++) {
-                    addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, mainY + row * 18));
+                    addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, mainY + row * 18, Slot.Section.INVENTORY));
                 }
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, hotbarY));
+            addSlot(new Slot(inventory, col, 8 + col * 18, hotbarY, Slot.Section.HOTBAR));
         }
     }
 

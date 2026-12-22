@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -76,8 +76,10 @@ public class AquaponicScreen extends MachineScreen {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractLabels(graphics, mouseX, mouseY);
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractLabels(graphics);
 
         // The visible icon shows the CURRENT mode (IN = fish into the tank,
         // OUT = fish to the surplus pool); clicking TOGGLES to the other mode.
@@ -121,14 +123,14 @@ public class AquaponicScreen extends MachineScreen {
 
     private void blitButton(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, boolean visible) {
         if (visible) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, sprite, x, y, 0f, 0f,
+            graphics.blit(GuiPipeline.TEXTURED, sprite, x, y, 0f, 0f,
                 BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE, BUTTON_SIZE);
         }
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (event.button() == 0) {
+        if (event.isLeftMouse()) {
             int mouseX = (int) event.x();
             int mouseY = (int) event.y();
             boolean fishOut = menu.syncedFishOutput() == 1;

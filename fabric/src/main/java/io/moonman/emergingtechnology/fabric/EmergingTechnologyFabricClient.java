@@ -30,100 +30,104 @@ import io.moonman.emergingtechnology.machines.harvester.HarvesterBlockEntity;
 import io.moonman.emergingtechnology.machines.hydroponic.HydroponicBlockEntity;
 import io.moonman.emergingtechnology.machines.scrubber.ScrubberBlockEntity;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
-// Fabric client entry point: registers the machine GUI screens with the
-// vanilla MenuScreens map (the fabric-screen-api MenuScreens helper was
-// removed; vanilla registration from the client initializer is the
-// supported path).
+// Fabric client entry point: registers machine GUI screens and block entity
+// renderers in the vanilla client registries.
 public final class EmergingTechnologyFabricClient implements ClientModInitializer {
     @Override
     // BET holders stay BlockEntityType<?> in common; the client casts them
     // to the exact type just registered — safe by construction.
     @SuppressWarnings("unchecked")
     public void onInitializeClient() {
-        AtomicBoolean checked = new AtomicBoolean();
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.level == null || !checked.compareAndSet(false, true)) {
-                return;
-            }
-            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(
-                Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, "adapter"));
-            if (tab != null) {
-                EmergingTechnologyFabric.LOGGER.info("[ET DEBUG] world creative tab display={} items={} listed={}",
-                    tab.shouldDisplay(), tab.getDisplayItems().size(), CreativeModeTabs.tabs().contains(tab));
-            }
-        });
-        MenuScreens.register(FabricPlatform.biomassMenuType(), BiomassGeneratorScreen::new);
-        MenuScreens.register(FabricPlatform.injectorMenuType(), InjectorScreen::new);
-        MenuScreens.register(FabricPlatform.batteryMenuType(),
+        registerScreen(FabricPlatform.biomassMenuType(), BiomassGeneratorScreen::new);
+        registerScreen(FabricPlatform.injectorMenuType(), InjectorScreen::new);
+        registerScreen(FabricPlatform.batteryMenuType(),
             BatteryScreen::new);
-        MenuScreens.register(FabricPlatform.shredderMenuType(),
+        registerScreen(FabricPlatform.shredderMenuType(),
             ShredderScreen::new);
-        MenuScreens.register(FabricPlatform.processorMenuType(),
+        registerScreen(FabricPlatform.processorMenuType(),
             ProcessorScreen::new);
-        MenuScreens.register(FabricPlatform.cookerMenuType(),
+        registerScreen(FabricPlatform.cookerMenuType(),
             CookerScreen::new);
-        MenuScreens.register(FabricPlatform.collectorMenuType(),
+        registerScreen(FabricPlatform.collectorMenuType(),
             CollectorScreen::new);
-        MenuScreens.register(FabricPlatform.optimiserMenuType(),
+        registerScreen(FabricPlatform.optimiserMenuType(),
             OptimiserScreen::new);
-        MenuScreens.register(FabricPlatform.fabricatorMenuType(),
+        registerScreen(FabricPlatform.fabricatorMenuType(),
             FabricatorScreen::new);
-        MenuScreens.register(FabricPlatform.bioreactorMenuType(),
+        registerScreen(FabricPlatform.bioreactorMenuType(),
             BioreactorScreen::new);
-        MenuScreens.register(FabricPlatform.algaebioreactorMenuType(),
+        registerScreen(FabricPlatform.algaebioreactorMenuType(),
             AlgaeBioreactorScreen::new);
-        MenuScreens.register(FabricPlatform.diffuserMenuType(),
+        registerScreen(FabricPlatform.diffuserMenuType(),
             DiffuserScreen::new);
-        MenuScreens.register(FabricPlatform.lightMenuType(),
+        registerScreen(FabricPlatform.lightMenuType(),
             LightScreen::new);
-        MenuScreens.register(FabricPlatform.hydroponicMenuType(),
+        registerScreen(FabricPlatform.hydroponicMenuType(),
             HydroponicScreen::new);
-        MenuScreens.register(FabricPlatform.scaffolderMenuType(),
+        registerScreen(FabricPlatform.scaffolderMenuType(),
             ScaffolderScreen::new);
-        MenuScreens.register(FabricPlatform.scrubberMenuType(),
+        registerScreen(FabricPlatform.scrubberMenuType(),
             ScrubberScreen::new);
-        MenuScreens.register(FabricPlatform.harvesterMenuType(),
+        registerScreen(FabricPlatform.harvesterMenuType(),
             HarvesterScreen::new);
-        MenuScreens.register(FabricPlatform.aquaponicMenuType(),
+        registerScreen(FabricPlatform.aquaponicMenuType(),
             AquaponicScreen::new);
 
         // beta.108: wind/tidal rotor renderers (batch 6 pull-forward). The BET
         // fields are published during mod init, before the client initializer.
-        BlockEntityRenderers.register(
+        registerRenderer(
             (BlockEntityType<WindBlockEntity>)
                 MachineContent.WIND_BLOCK_ENTITY_TYPE,
             WindTurbineRenderer::new);
-        BlockEntityRenderers.register(
+        registerRenderer(
             (BlockEntityType<TidalGeneratorBlockEntity>)
                 MachineContent.TIDAL_BLOCK_ENTITY_TYPE,
             TidalTurbineRenderer::new);
         // beta.116 (batch 6): the harvester swinging arm + the grow bed
         // medium/water content.
-        BlockEntityRenderers.register(
+        registerRenderer(
             (BlockEntityType<HarvesterBlockEntity>)
                 MachineContent.HARVESTER_BLOCK_ENTITY_TYPE,
             HarvesterArmRenderer::new);
-        BlockEntityRenderers.register(
+        registerRenderer(
             (BlockEntityType<HydroponicBlockEntity>)
                 MachineContent.HYDROPONIC_BLOCK_ENTITY_TYPE,
             HydroponicContentRenderer::new);
         // beta.121: the scrubber fan BER (the stable ScrubberTurbineRenderer).
-        BlockEntityRenderers.register(
+        registerRenderer(
             (BlockEntityType<ScrubberBlockEntity>)
                 MachineContent.SCRUBBER_BLOCK_ENTITY_TYPE,
             ScrubberTurbineRenderer::new);
+    }
+
+    private static <T extends BlockEntity, S extends BlockEntityRenderState> void registerRenderer(
+        BlockEntityType<? extends T> type, BlockEntityRendererProvider<T, S> constructor) {
+        ResourceKey<BlockEntityRendererProvider<?, ?>> key = ResourceKey.create(
+            ClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type));
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, key, constructor);
+    }
+
+    private static <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void registerScreen(
+        MenuType<M> type, MenuScreens.ScreenConstructor<M, U> constructor) {
+        ResourceKey<MenuScreens.ScreenConstructor<?, ?>> key = ResourceKey.create(
+            ClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(type));
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, key, constructor);
     }
 }

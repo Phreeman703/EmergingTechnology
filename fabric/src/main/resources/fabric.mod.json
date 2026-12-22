@@ -3,8 +3,8 @@
   "id": "emergingtechnology",
   "version": "${modVersion}",
   "name": "Emerging Technology",
-  "description": "Growing food and power with the technology of tomorrow.\nUnofficial port of Emerging Technology (1.12.2) by MoonManModding to Minecraft 26.3. Port author: Phreeman.",
-  "authors": ["MoonManModding (original mod)", "Phreeman (26.3 port)"],
+  "description": "Growing food and power with the technology of tomorrow.\nUnofficial port of Emerging Technology (1.12.2) by MoonManModding to Minecraft 26.4. Port author: Phreeman.",
+  "authors": ["MoonManModding (original mod)", "Phreeman (26.4 port)"],
   "contributors": [
     "MotorGorilla1 — item images (original mod)",
     "Bieke — item images (original mod)",
@@ -30,13 +30,13 @@
   },
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~26.3",
+    "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*",
     "team_reborn_energy": ">=5.0.0"
   },
   "suggests": {
-    "jei": ">=31.25.0.136",
-    "roughlyenoughitems": ">=26.3.825"
+    "jei": ">=32.5.0.16",
+    "roughlyenoughitems": ">=26.4.827"
   }
 }

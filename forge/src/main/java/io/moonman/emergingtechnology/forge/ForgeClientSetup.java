@@ -31,43 +31,69 @@ import io.moonman.emergingtechnology.machines.harvester.HarvesterBlockEntity;
 import io.moonman.emergingtechnology.machines.hydroponic.HydroponicBlockEntity;
 import io.moonman.emergingtechnology.machines.scrubber.ScrubberBlockEntity;
 
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.Fluid;
 
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-// Client setup: registers the machine GUI screens with the vanilla
-// MenuScreens map from the client setup event, exactly like the stable
-// port. The Dist.CLIENT subscriber keeps this class (and the screen
-// classes it touches) off the dedicated server.
+// Client setup: registers the machine GUI screens in the client registry.
+// The Dist.CLIENT subscriber keeps this class (and the screen classes it
+// touches) off the dedicated server.
 @Mod.EventBusSubscriber(modid = MachineContent.MOD_ID, value = Dist.CLIENT)
 public final class ForgeClientSetup {
+    private static final String CARBON_DIOXIDE_MODEL = "block/carbondioxide";
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            MenuScreens.register(ForgePlatform.biomassMenuType(), BiomassGeneratorScreen::new);
-            MenuScreens.register(ForgePlatform.injectorMenuType(), InjectorScreen::new);
-            MenuScreens.register(ForgePlatform.batteryMenuType(), BatteryScreen::new);
-            MenuScreens.register(ForgePlatform.shredderMenuType(), ShredderScreen::new);
-            MenuScreens.register(ForgePlatform.processorMenuType(), ProcessorScreen::new);
-            MenuScreens.register(ForgePlatform.cookerMenuType(), CookerScreen::new);
-            MenuScreens.register(ForgePlatform.collectorMenuType(), CollectorScreen::new);
-            MenuScreens.register(ForgePlatform.optimiserMenuType(), OptimiserScreen::new);
-            MenuScreens.register(ForgePlatform.fabricatorMenuType(), FabricatorScreen::new);
-            MenuScreens.register(ForgePlatform.bioreactorMenuType(), BioreactorScreen::new);
-            MenuScreens.register(ForgePlatform.algaebioreactorMenuType(), AlgaeBioreactorScreen::new);
-            MenuScreens.register(ForgePlatform.diffuserMenuType(), DiffuserScreen::new);
-            MenuScreens.register(ForgePlatform.lightMenuType(), LightScreen::new);
-            MenuScreens.register(ForgePlatform.hydroponicMenuType(), HydroponicScreen::new);
-            MenuScreens.register(ForgePlatform.scaffolderMenuType(), ScaffolderScreen::new);
-            MenuScreens.register(ForgePlatform.scrubberMenuType(), ScrubberScreen::new);
-            MenuScreens.register(ForgePlatform.harvesterMenuType(), HarvesterScreen::new);
-            MenuScreens.register(ForgePlatform.aquaponicMenuType(), AquaponicScreen::new);
+            registerScreen(ForgePlatform.biomassMenuType(), BiomassGeneratorScreen::new);
+            registerScreen(ForgePlatform.injectorMenuType(), InjectorScreen::new);
+            registerScreen(ForgePlatform.batteryMenuType(), BatteryScreen::new);
+            registerScreen(ForgePlatform.shredderMenuType(), ShredderScreen::new);
+            registerScreen(ForgePlatform.processorMenuType(), ProcessorScreen::new);
+            registerScreen(ForgePlatform.cookerMenuType(), CookerScreen::new);
+            registerScreen(ForgePlatform.collectorMenuType(), CollectorScreen::new);
+            registerScreen(ForgePlatform.optimiserMenuType(), OptimiserScreen::new);
+            registerScreen(ForgePlatform.fabricatorMenuType(), FabricatorScreen::new);
+            registerScreen(ForgePlatform.bioreactorMenuType(), BioreactorScreen::new);
+            registerScreen(ForgePlatform.algaebioreactorMenuType(), AlgaeBioreactorScreen::new);
+            registerScreen(ForgePlatform.diffuserMenuType(), DiffuserScreen::new);
+            registerScreen(ForgePlatform.lightMenuType(), LightScreen::new);
+            registerScreen(ForgePlatform.hydroponicMenuType(), HydroponicScreen::new);
+            registerScreen(ForgePlatform.scaffolderMenuType(), ScaffolderScreen::new);
+            registerScreen(ForgePlatform.scrubberMenuType(), ScrubberScreen::new);
+            registerScreen(ForgePlatform.harvesterMenuType(), HarvesterScreen::new);
+            registerScreen(ForgePlatform.aquaponicMenuType(), AquaponicScreen::new);
+            registerRenderers();
         });
+    }
+
+    @SubscribeEvent
+    public static void onBakeFluidModels(ModelEvent.BakeFluidModels event) {
+        registerFluidModel(event, ForgeFluids.NUTRIENT_SOURCE.get(), "block/nutrient_still", "block/nutrient_flow");
+        registerFluidModel(event, ForgeFluids.NUTRIENT_FLOWING.get(), "block/nutrient_still", "block/nutrient_flow");
+        registerFluidModel(event, ForgeFluids.CARBON_DIOXIDE_SOURCE.get(), CARBON_DIOXIDE_MODEL, CARBON_DIOXIDE_MODEL);
+        registerFluidModel(event, ForgeFluids.CARBON_DIOXIDE_FLOWING.get(), CARBON_DIOXIDE_MODEL, CARBON_DIOXIDE_MODEL);
     }
 
     // beta.108: wind/tidal rotor renderers (batch 6 pull-forward). The BET
@@ -77,33 +103,53 @@ public final class ForgeClientSetup {
     // platform registration narrows them to the exact type it published —
     // the casts are safe by construction.
     @SuppressWarnings("unchecked")
-    @SubscribeEvent
-    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(
+    private static void registerRenderers() {
+        registerRenderer(
             (BlockEntityType<WindBlockEntity>)
                 MachineContent.WIND_BLOCK_ENTITY_TYPE,
             WindTurbineRenderer::new);
-        event.registerBlockEntityRenderer(
+        registerRenderer(
             (BlockEntityType<TidalGeneratorBlockEntity>)
                 MachineContent.TIDAL_BLOCK_ENTITY_TYPE,
             TidalTurbineRenderer::new);
         // beta.116 (batch 6): the harvester swinging arm + the grow bed
         // medium/water content.
-        event.registerBlockEntityRenderer(
+        registerRenderer(
             (BlockEntityType<HarvesterBlockEntity>)
                 MachineContent.HARVESTER_BLOCK_ENTITY_TYPE,
             HarvesterArmRenderer::new);
-        event.registerBlockEntityRenderer(
+        registerRenderer(
             (BlockEntityType<HydroponicBlockEntity>)
                 MachineContent.HYDROPONIC_BLOCK_ENTITY_TYPE,
             HydroponicContentRenderer::new);
         // beta.121: the scrubber fan BER (the stable ScrubberTurbineRenderer) —
         // without it the working state showed only the armless frame and the
         // blades never spun.
-        event.registerBlockEntityRenderer(
+        registerRenderer(
             (BlockEntityType<ScrubberBlockEntity>)
                 MachineContent.SCRUBBER_BLOCK_ENTITY_TYPE,
             ScrubberTurbineRenderer::new);
+    }
+
+    private static void registerFluidModel(ModelEvent.BakeFluidModels event, Fluid fluid, String still, String flowing) {
+        Material stillMaterial = new Material(Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, still));
+        Material flowingMaterial = new Material(Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, flowing));
+        FluidModel.Unbaked model = new FluidModel.Unbaked(stillMaterial, flowingMaterial, stillMaterial, null);
+        event.register(fluid, model.bake(event.materials(), () -> MachineContent.MOD_ID + ":" + still));
+    }
+
+    private static <T extends BlockEntity, S extends BlockEntityRenderState> void registerRenderer(
+        BlockEntityType<? extends T> type, BlockEntityRendererProvider<T, S> constructor) {
+        ResourceKey<BlockEntityRendererProvider<?, ?>> key = ResourceKey.create(
+            ClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type));
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, key, constructor);
+    }
+
+    private static <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void registerScreen(
+        MenuType<M> type, MenuScreens.ScreenConstructor<M, U> constructor) {
+        ResourceKey<MenuScreens.ScreenConstructor<?, ?>> key = ResourceKey.create(
+            ClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(type));
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, key, constructor);
     }
 
     private ForgeClientSetup() {

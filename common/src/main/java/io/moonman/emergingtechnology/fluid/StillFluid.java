@@ -2,6 +2,8 @@ package io.moonman.emergingtechnology.fluid;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
@@ -18,13 +20,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 // capability contracts (the machines never place the nutrient into the world).
 public class StillFluid extends Fluid {
 
-    @Override
-    public Item getBucket() {
-        return Items.AIR;
+    public StillFluid() {
+        super(Fluid.Properties.of().bucketItem(emptyBucketItem()));
+    }
+
+    private static ResourceKey<Item> emptyBucketItem() {
+        return BuiltInRegistries.ITEM.getResourceKey(Items.AIR).orElseThrow();
     }
 
     @Override
-    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
+    public ResourceKey<Item> getBucket() {
+        return emptyBucketItem();
+    }
+
+    @Override
+    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState fluid, Direction direction) {
         return false;
     }
 
@@ -62,6 +72,11 @@ public class StillFluid extends Fluid {
     @Override
     public boolean isSource(FluidState state) {
         return true;
+    }
+
+    @Override
+    public boolean isFalling(FluidState state) {
+        return false;
     }
 
     @Override

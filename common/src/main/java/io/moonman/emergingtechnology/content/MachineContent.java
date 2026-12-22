@@ -56,8 +56,9 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -243,7 +244,7 @@ public final class MachineContent {
     public static final SolarGlassBlock
         SOLAR_GLASS_MACHINE_BLOCK =
         new SolarGlassBlock(
-            machineProps(SOLAR_GLASS_BLOCK_KEY, MapColor.COLOR_LIGHT_GRAY, SoundType.METAL));
+            machineProps(SOLAR_GLASS_BLOCK_KEY, MapColor.COLOR_LIGHT_GRAY, BlockSoundSets.METAL));
     public static final WindBlock WIND_BLOCK =
         new WindBlock(
             machineProps(WIND_BLOCK_KEY));
@@ -314,7 +315,7 @@ public final class MachineContent {
     // The grow light block itself drives lightLevel through POWERED.
     public static final LightBlock LIGHT_BLOCK =
         new LightBlock(
-            machineProps(LIGHT_BLOCK_KEY, MapColor.COLOR_LIGHT_GRAY, SoundType.GLASS).noOcclusion());
+            machineProps(LIGHT_BLOCK_KEY, MapColor.COLOR_LIGHT_GRAY, BlockSoundSets.GLASS).noOcclusion());
     public static final Item LIGHT_ITEM = new BlockItem(LIGHT_BLOCK,
         new Item.Properties().setId(LIGHT_ITEM_KEY));
     // beta.108 (batch 5 pull-forward): Water Filler.
@@ -506,10 +507,10 @@ public final class MachineContent {
     // color and metal sound (the solar glass machine and the grow light have
     // their stable light-gray variants); strength 1.0 throughout.
     private static BlockBehaviour.Properties machineProps(ResourceKey<Block> key) {
-        return machineProps(key, MapColor.METAL, SoundType.METAL);
+        return machineProps(key, MapColor.METAL, BlockSoundSets.METAL);
     }
 
-    private static BlockBehaviour.Properties machineProps(ResourceKey<Block> key, MapColor color, SoundType sound) {
+    private static BlockBehaviour.Properties machineProps(ResourceKey<Block> key, MapColor color, ResourceKey<BlockSoundSet> sound) {
         return BlockBehaviour.Properties.of().setId(key).mapColor(color).sound(sound).strength(1.0f);
     }
 
