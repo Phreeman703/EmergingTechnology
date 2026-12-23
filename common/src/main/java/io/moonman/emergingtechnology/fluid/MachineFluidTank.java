@@ -24,6 +24,7 @@ public final class MachineFluidTank {
     private final int capacityMb;
     private @Nullable Identifier fluidId;
     private int storedMb;
+    private long version;
     private @Nullable IntConsumer onChange;
     // Optional whitelist: a null set accepts any fluid (legacy behaviour);
     // machines with dedicated tanks (water vs CO2) lock their tanks down so
@@ -57,6 +58,7 @@ public final class MachineFluidTank {
     }
 
     private void markChanged() {
+        version++;
         if (onChange != null) {
             onChange.accept(storedMb);
         }
@@ -72,6 +74,10 @@ public final class MachineFluidTank {
 
     public int getCapacityMb() {
         return capacityMb;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public int getSpaceMb() {

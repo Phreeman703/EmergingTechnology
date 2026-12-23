@@ -27,6 +27,8 @@ import net.minecraft.world.level.storage.TagValueInput;
 // side configuration round trip (tile + blockstate + stable save format) and
 // the battery menu data. Patterns follow MachineGameTestScenarios.
 public final class GeneratorGameTestScenarios {
+    private static final String SOURCE_DIAGNOSTIC = ", source=";
+
     private GeneratorGameTestScenarios() {
     }
 
@@ -95,12 +97,17 @@ public final class GeneratorGameTestScenarios {
         String failures = verifyArrayDirection(helper, new BlockPos(0, 2, 0), new BlockPos(1, 1, 0), "bottom")
             + verifyArrayDirection(helper, new BlockPos(0, 2, 10), new BlockPos(1, 5, 10), "top")
             + verifyArrayDirection(helper, new BlockPos(0, 2, 20), new BlockPos(3, 2, 20), "side")
-            + verifyBatteryDirection(helper);
+            + verifyBatteryDirection(helper)
+            + verifyCachedNetworkRefresh(helper)
+            + verifyForeignReceiverRefresh(helper)
+            + verifyReceiverRotation(helper)
+            + verifyRejectedReceiverSkip(helper)
+            + verifyPartialReceiverCalledOnce(helper);
         if (!failures.isEmpty()) {
             helper.fail(failures);
             return;
         }
-        helper.succeed();
+        verifyReceiverRotationAcrossTicks(helper);
     }
 
     private static String verifyArrayDirection(GameTestHelper helper, BlockPos origin, BlockPos consumerPos,
@@ -154,7 +161,7 @@ public final class GeneratorGameTestScenarios {
         EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
         if (battery.energyStorage().getStored() != 0 || source.energyStorage().getStored() != 500) {
             return "Battery WEST OUTPUT accepted energy: battery=" + battery.energyStorage().getStored()
-                + ", source=" + source.energyStorage().getStored() + "; ";
+                + SOURCE_DIAGNOSTIC + source.energyStorage().getStored() + "; ";
         }
         if (!battery.clickMenuButton(11)) {
             return "Battery WEST INPUT button failed; ";
@@ -162,9 +169,234 @@ public final class GeneratorGameTestScenarios {
         EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
         if (battery.energyStorage().getStored() != 500 || source.energyStorage().getStored() != 0) {
             return "Battery WEST INPUT transfer mismatch: battery=" + battery.energyStorage().getStored()
-                + ", source=" + source.energyStorage().getStored() + "; ";
+                + SOURCE_DIAGNOSTIC + source.energyStorage().getStored() + "; ";
         }
         return "";
+    }
+
+    private static String verifyCachedNetworkRefresh(GameTestHelper helper) {
+        BlockPos sourcePos = new BlockPos(0, 2, 40);
+        BlockPos consumerPos = sourcePos.east();
+        GameTestBounds.require(helper, sourcePos, consumerPos);
+        helper.setBlock(sourcePos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(sourcePos)) instanceof GeneratorBlockEntity source)) {
+            return "Cached network source missing; ";
+        }
+        source.energyStorage().setStored(500);
+        EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+
+        helper.setBlock(consumerPos, MachineContent.INJECTOR_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(consumerPos)) instanceof InjectorBlockEntity consumer)) {
+            return "Cached network consumer missing; ";
+        }
+        EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+        if (consumer.getEnergy() != 500 || source.energyStorage().getStored() != 0) {
+            return "Cached network did not refresh after placement: consumer=" + consumer.getEnergy()
+                + SOURCE_DIAGNOSTIC + source.energyStorage().getStored() + "; ";
+        }
+
+        helper.setBlock(consumerPos, Blocks.AIR);
+        source.energyStorage().setStored(500);
+        EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+        if (source.energyStorage().getStored() != 500) {
+            return "Cached network retained a removed consumer; ";
+        }
+
+        helper.setBlock(consumerPos, MachineContent.INJECTOR_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(consumerPos)) instanceof InjectorBlockEntity replacement)) {
+            return "Replacement network consumer missing; ";
+        }
+        EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+        if (replacement.getEnergy() != 500 || source.energyStorage().getStored() != 0) {
+            return "Cached network did not refresh after replacement: consumer=" + replacement.getEnergy()
+                + SOURCE_DIAGNOSTIC + source.energyStorage().getStored() + "; ";
+        }
+        return "";
+    }
+
+    private static String verifyForeignReceiverRefresh(GameTestHelper helper) {
+        BlockPos sourcePos = new BlockPos(0, 2, 42);
+        BlockPos receiverPos = sourcePos.east();
+        GameTestBounds.require(helper, sourcePos, receiverPos);
+        helper.setBlock(sourcePos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(sourcePos)) instanceof GeneratorBlockEntity source)) {
+            return "Foreign receiver network source missing; ";
+        }
+        int[] received = {0};
+        EnergyNetwork.PlatformReceivers previous = EnergyNetwork.setPlatform((level, pos, side, amount) -> {
+            if (pos.equals(helper.absolutePos(receiverPos))) {
+                received[0] += amount;
+                return amount;
+            }
+            return 0;
+        });
+        try {
+            source.energyStorage().setStored(500);
+            EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+            helper.setBlock(receiverPos, Blocks.FURNACE);
+            EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+            if (received[0] != 500 || source.energyStorage().getStored() != 0) {
+                return "Same-tick foreign receiver was not discovered: received=" + received[0]
+                    + SOURCE_DIAGNOSTIC + source.energyStorage().getStored() + "; ";
+            }
+            return "";
+        } finally {
+            EnergyNetwork.setPlatform(previous);
+        }
+    }
+
+    private static String verifyReceiverRotation(GameTestHelper helper) {
+        return verifyReceiverRotationOrder(helper, false) + verifyReceiverRotationOrder(helper, true);
+    }
+
+    private static String verifyReceiverRotationOrder(GameTestHelper helper, boolean reverse) {
+        BlockPos generatorApos = new BlockPos(0, 2, 42);
+        BlockPos generatorBpos = generatorApos.east();
+        BlockPos consumerApos = generatorApos.west();
+        BlockPos consumerBpos = generatorBpos.east();
+        GameTestBounds.require(helper, consumerApos, consumerBpos);
+        for (BlockPos pos : List.of(generatorApos, generatorBpos, consumerApos, consumerBpos)) {
+            helper.setBlock(pos, Blocks.AIR);
+        }
+        helper.setBlock(generatorApos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        helper.setBlock(generatorBpos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        helper.setBlock(consumerApos, MachineContent.INJECTOR_BLOCK);
+        helper.setBlock(consumerBpos, MachineContent.INJECTOR_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(generatorApos)) instanceof GeneratorBlockEntity generatorA)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(generatorBpos)) instanceof GeneratorBlockEntity generatorB)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(consumerApos)) instanceof InjectorBlockEntity consumerA)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(consumerBpos)) instanceof InjectorBlockEntity consumerB)) {
+            return "Receiver rotation fixture missing; ";
+        }
+        generatorA.energyStorage().setStored(100);
+        generatorB.energyStorage().setStored(100);
+        GeneratorBlockEntity first = reverse ? generatorB : generatorA;
+        GeneratorBlockEntity second = reverse ? generatorA : generatorB;
+        EnergyNetwork.pushEnergy(helper.getLevel(), first.getBlockPos(), first.energyStorage());
+        EnergyNetwork.pushEnergy(helper.getLevel(), second.getBlockPos(), second.energyStorage());
+        if (consumerA.getEnergy() != 100 || consumerB.getEnergy() != 100) {
+            return "Receiver rotation mismatch (reverse=" + reverse + "): consumerA=" + consumerA.getEnergy()
+                + ", consumerB=" + consumerB.getEnergy() + "; ";
+        }
+        return "";
+    }
+
+    private static String verifyRejectedReceiverSkip(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(-1, 2, 42), Blocks.AIR);
+        List<GeneratorBlockEntity> generators = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            BlockPos generatorPos = new BlockPos(i, 2, 42);
+            BlockPos receiverPos = generatorPos.above();
+            GameTestBounds.require(helper, generatorPos, receiverPos);
+            helper.setBlock(receiverPos, Blocks.FURNACE);
+            helper.setBlock(generatorPos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+            if (!(helper.getLevel().getBlockEntity(helper.absolutePos(generatorPos)) instanceof GeneratorBlockEntity generator)) {
+                return "Rejected receiver generator missing; ";
+            }
+            generators.add(generator);
+        }
+        int[] calls = {0};
+        EnergyNetwork.PlatformReceivers previous = EnergyNetwork.setPlatform((level, pos, side, amount) -> {
+            calls[0]++;
+            return 0;
+        });
+        try {
+            for (GeneratorBlockEntity generator : generators) {
+                generator.energyStorage().setStored(100);
+                EnergyNetwork.pushEnergy(helper.getLevel(), generator.getBlockPos(), generator.energyStorage());
+            }
+            int remaining = generators.stream().mapToInt(generator -> generator.energyStorage().getStored()).sum();
+            if (calls[0] != 4 || remaining != 400) {
+                return "Rejected receivers must be skipped until the next tick: calls=" + calls[0]
+                    + "/4, remaining=" + remaining + "/400; ";
+            }
+            return "";
+        } finally {
+            EnergyNetwork.setPlatform(previous);
+        }
+    }
+
+    private static String verifyPartialReceiverCalledOnce(GameTestHelper helper) {
+        BlockPos sourcePos = new BlockPos(0, 2, 42);
+        BlockPos receiverPos = sourcePos.east();
+        for (int i = 0; i < 4; i++) {
+            helper.setBlock(new BlockPos(i, 3, 42), Blocks.AIR);
+            helper.setBlock(new BlockPos(i, 2, 42), Blocks.AIR);
+        }
+        GameTestBounds.require(helper, sourcePos, receiverPos);
+        helper.setBlock(sourcePos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        helper.setBlock(receiverPos, Blocks.FURNACE);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(sourcePos)) instanceof GeneratorBlockEntity source)) {
+            return "Partial receiver source missing; ";
+        }
+        int[] calls = {0};
+        int[] received = {0};
+        EnergyNetwork.PlatformReceivers previous = EnergyNetwork.setPlatform((level, pos, side, amount) -> {
+            calls[0]++;
+            int accepted = Math.min(10, amount);
+            received[0] += accepted;
+            return accepted;
+        });
+        try {
+            source.energyStorage().setStored(100);
+            EnergyNetwork.pushEnergy(helper.getLevel(), source.getBlockPos(), source.energyStorage());
+            if (calls[0] != 1 || received[0] != 10 || source.energyStorage().getStored() != 90) {
+                return "Partial receiver must be called once per push: calls=" + calls[0]
+                    + ", received=" + received[0] + SOURCE_DIAGNOSTIC + source.energyStorage().getStored() + "; ";
+            }
+            return "";
+        } finally {
+            EnergyNetwork.setPlatform(previous);
+        }
+    }
+
+    private static void verifyReceiverRotationAcrossTicks(GameTestHelper helper) {
+        BlockPos generatorApos = new BlockPos(0, 2, 42);
+        BlockPos generatorBpos = generatorApos.east();
+        BlockPos consumerApos = generatorApos.west();
+        BlockPos consumerBpos = generatorBpos.east();
+        BlockPos consumerCpos = generatorApos.above();
+        BlockPos unrelatedPos = new BlockPos(10, 2, 42);
+        for (int x = -1; x <= 3; x++) {
+            helper.setBlock(new BlockPos(x, 2, 42), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, 3, 42), Blocks.AIR);
+        }
+        GameTestBounds.require(helper, consumerApos, consumerBpos);
+        GameTestBounds.require(helper, consumerCpos, consumerCpos);
+        GameTestBounds.require(helper, unrelatedPos, unrelatedPos);
+        helper.setBlock(generatorApos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        helper.setBlock(generatorBpos, MachineContent.SOLAR_GLASS_MACHINE_BLOCK);
+        helper.setBlock(consumerApos, MachineContent.INJECTOR_BLOCK);
+        helper.setBlock(consumerBpos, MachineContent.INJECTOR_BLOCK);
+        helper.setBlock(consumerCpos, MachineContent.INJECTOR_BLOCK);
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(generatorApos)) instanceof GeneratorBlockEntity generatorA)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(generatorBpos)) instanceof GeneratorBlockEntity generatorB)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(consumerApos)) instanceof InjectorBlockEntity consumerA)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(consumerBpos)) instanceof InjectorBlockEntity consumerB)
+            || !(helper.getLevel().getBlockEntity(helper.absolutePos(consumerCpos)) instanceof InjectorBlockEntity consumerC)) {
+            helper.fail("Multi-tick receiver rotation fixture missing");
+            return;
+        }
+        int[] completed = {0};
+        var sequence = helper.startSequence();
+        for (int i = 0; i < 6; i++) {
+            sequence.thenExecuteAfter(1, () -> {
+                helper.setBlock(unrelatedPos, completed[0] % 2 == 0 ? Blocks.FURNACE : Blocks.AIR);
+                generatorA.energyStorage().setStored(100);
+                generatorB.energyStorage().setStored(100);
+                EnergyNetwork.pushEnergy(helper.getLevel(), generatorA.getBlockPos(), generatorA.energyStorage());
+                EnergyNetwork.pushEnergy(helper.getLevel(), generatorB.getBlockPos(), generatorB.energyStorage());
+                completed[0]++;
+                if (completed[0] == 6) {
+                    if (consumerA.getEnergy() != 400 || consumerB.getEnergy() != 400 || consumerC.getEnergy() != 400) {
+                        helper.fail("Receiver rotation must continue across ticks: consumerA=" + consumerA.getEnergy()
+                            + ", consumerB=" + consumerB.getEnergy() + ", consumerC=" + consumerC.getEnergy());
+                        return;
+                    }
+                    helper.succeed();
+                }
+            });
+        }
     }
 
     // Battery spread: a charged battery distributes into the adjacent consumer

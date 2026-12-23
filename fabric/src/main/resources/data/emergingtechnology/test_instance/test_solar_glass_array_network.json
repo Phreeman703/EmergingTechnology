@@ -4,5 +4,5 @@
   "function": "emergingtechnology:gametests/test_solar_glass_array_network",
   "max_ticks": 100,
   "structure": "minecraft:empty",
-  "padding": 40
+  "padding": 45
 }

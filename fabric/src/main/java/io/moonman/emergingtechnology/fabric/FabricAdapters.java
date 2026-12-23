@@ -5,7 +5,6 @@ import io.moonman.emergingtechnology.energy.MachineEnergyStorage;
 import io.moonman.emergingtechnology.fluid.MachineFluidTank;
 import io.moonman.emergingtechnology.item.MachineItemStackHandler;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -24,10 +23,13 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant;
+
+import org.jspecify.annotations.Nullable;
 
 import team.reborn.energy.api.EnergyStorage;
 
-// Fabric adapters over the common machine storages. Both adapters implement
+// Fabric adapters over the common machine storages. The adapters implement
 // real transaction support: the change is computed with a simulate probe, the
 // original state is snapshotted and registered as a close callback BEFORE the
 // mutation, and the callback restores the snapshot when the transaction
@@ -42,22 +44,16 @@ public final class FabricAdapters {
     // external insertion follows the slot rules. A dedicated Storage adapter —
     // Fabric's ContainerStorage mutates the wrapped stacks in place, which
     // would bypass the automation gate.
-    public static final class AutomationItemStorage implements Storage<ItemVariant> {
+    public static final class AutomationItemStorage extends SnapshotParticipant<List<ItemStack>>
+        implements Storage<ItemVariant> {
         private final MachineItemStackHandler items;
-
-        // Depth-keyed snapshot stack, same contract as the 15.1 energy/fluid
-        // adapters: each open nesting level keeps its own snapshot — an inner
-        // commit must NOT survive an outer abort. updateSnapshots registers a
-        // close callback on every open level (0..nestingDepth), so the outer
-        // abort fires a callback even when the mutation itself happened inside
-        // an inner transaction that committed.
-        private final ArrayDeque<List<ItemStack>> snapshots = new ArrayDeque<>();
 
         public AutomationItemStorage(MachineItemStackHandler items) {
             this.items = items;
         }
 
-        private List<ItemStack> snapshot() {
+        @Override
+        protected List<ItemStack> createSnapshot() {
             List<ItemStack> copy = new ArrayList<>();
             for (int i = 0; i < items.getSlots(); i++) {
                 copy.add(items.getStackInSlot(i).copy());
@@ -65,46 +61,31 @@ public final class FabricAdapters {
             return copy;
         }
 
-        private void restore(List<ItemStack> snapshot) {
+        @Override
+        protected void readSnapshot(List<ItemStack> snapshot) {
             for (int i = 0; i < snapshot.size() && i < items.getSlots(); i++) {
                 items.setItem(i, snapshot.get(i).copy());
             }
         }
 
-        private void updateSnapshots(TransactionContext transaction) {
-            snapshots.addLast(snapshot());
-            for (int depth = 0; depth <= transaction.nestingDepth(); depth++) {
-                transaction.getOpenTransaction(depth).addCloseCallback((closed, result) -> {
-                    // Nested commit keeps the snapshot (the outer-level
-                    // callback rolls it back on outer abort); root commit
-                    // releases it. See the energy adapter comment.
-                    if (result == TransactionContext.Result.ABORTED) {
-                        if (!snapshots.isEmpty()) {
-                            restore(snapshots.getLast());
-                            snapshots.removeLast();
-                        }
-                    } else if (closed.nestingDepth() == 0 && !snapshots.isEmpty()) {
-                        snapshots.removeLast();
-                    }
-                });
-            }
-        }
-
         @Override
-        public long insert(ItemVariant variant, long maxAmount, TransactionContext tx) {
+        public long insert(ItemVariant variant, long maxAmount, @Nullable TransactionContext tx) {
             if (maxAmount <= 0 || variant.isBlank()) {
                 return 0;
             }
             long total = 0;
             for (int slot = 0; slot < items.getSlots(); slot++) {
-                ItemStack probe = variant.toStack((int) Math.min(maxAmount - total, Integer.MAX_VALUE));
-                int accepted = (int) (maxAmount - total - items.insert(slot, probe, true).getCount());
+                int probeCount = (int) Math.min(maxAmount - total, Integer.MAX_VALUE);
+                ItemStack probe = variant.toStack(probeCount);
+                int accepted = probeCount - items.insert(slot, probe, true).getCount();
                 if (accepted <= 0) {
                     continue;
                 }
-                updateSnapshots(tx);
-                items.insert(slot, variant.toStack(accepted), false);
-                total += accepted;
+                if (tx != null) {
+                    updateSnapshots(tx);
+                }
+                ItemStack remainder = items.insert(slot, variant.toStack(accepted), false);
+                total += accepted - remainder.getCount();
                 if (total >= maxAmount) {
                     break;
                 }
@@ -113,7 +94,7 @@ public final class FabricAdapters {
         }
 
         @Override
-        public long extract(ItemVariant variant, long maxAmount, TransactionContext tx) {
+        public long extract(ItemVariant variant, long maxAmount, @Nullable TransactionContext tx) {
             if (maxAmount <= 0 || variant.isBlank()) {
                 return 0;
             }
@@ -131,7 +112,9 @@ public final class FabricAdapters {
                 if (accepted <= 0) {
                     continue;
                 }
-                updateSnapshots(tx);
+                if (tx != null) {
+                    updateSnapshots(tx);
+                }
                 items.extract(slot, accepted, false);
                 total += accepted;
                 if (total >= maxAmount) {
@@ -168,7 +151,7 @@ public final class FabricAdapters {
                     }
 
                     @Override
-                    public long extract(ItemVariant variant, long maxAmount, TransactionContext tx) {
+                    public long extract(ItemVariant variant, long maxAmount, @Nullable TransactionContext tx) {
                         return AutomationItemStorage.this.extract(variant, maxAmount, tx);
                     }
                 });
@@ -182,42 +165,26 @@ public final class FabricAdapters {
     }
 
 
-    public static final class EnergyAdapter implements EnergyStorage {
+    public static final class EnergyAdapter extends SnapshotParticipant<Integer> implements EnergyStorage {
         // The view carries the direction policy (generator: extract only,
         // consumer: insert only); the base storage performs the rollback —
         // a one-way view cannot restore a simulation probe on abort.
         private final MachineEnergyStorage storage;
         private final EnergyView view;
-        // Depth-keyed snapshot stack: each open nesting level keeps its own
-        // snapshot (same semantics as the NeoForge SnapshotJournal) — an
-        // inner abort only undoes the inner change, while the outer level can
-        // still roll back to its own snapshot.
-        private final ArrayDeque<Long> snapshots = new ArrayDeque<>();
 
         EnergyAdapter(MachineEnergyStorage storage, EnergyView view) {
             this.storage = storage;
             this.view = view;
         }
 
-        private void updateSnapshots(TransactionContext transaction) {
-            snapshots.addLast((long) view.getStored());
-            for (int depth = 0; depth <= transaction.nestingDepth(); depth++) {
-                transaction.getOpenTransaction(depth).addCloseCallback((closed, result) -> {
-                    // Fabric fires a nested transaction's callbacks at its own
-                    // close: an inner commit must keep the snapshot — the
-                    // outer-level callback registered by this same depth loop
-                    // rolls the change back when the outer aborts. A root
-                    // commit makes the change permanent.
-                    if (result == TransactionContext.Result.ABORTED) {
-                        if (!snapshots.isEmpty()) {
-                            storage.setStored((int) (long) snapshots.getLast());
-                            snapshots.removeLast();
-                        }
-                    } else if (closed.nestingDepth() == 0 && !snapshots.isEmpty()) {
-                        snapshots.removeLast();
-                    }
-                });
-            }
+        @Override
+        protected Integer createSnapshot() {
+            return view.getStored();
+        }
+
+        @Override
+        protected void readSnapshot(Integer snapshot) {
+            storage.setStored(snapshot);
         }
 
         @Override
@@ -264,44 +231,24 @@ public final class FabricAdapters {
     // Single-slot fluid storage over the common tank, in Fabric droplets.
     // Transaction support mirrors the energy adapter: snapshot + close
     // callback restore the pre-transaction fluid on abort.
-    public static final class FluidAdapter implements Storage<FluidVariant> {
+    public static final class FluidAdapter extends SnapshotParticipant<FluidAdapter.FluidSnapshot>
+        implements Storage<FluidVariant> {
         private final MachineFluidTank tank;
-        // Depth-keyed snapshot stack, see the energy adapter comment.
-        private final ArrayDeque<FluidSnapshot> snapshots = new ArrayDeque<>();
-        private long version;
 
         FluidAdapter(MachineFluidTank tank) {
             this.tank = tank;
         }
 
-        record FluidSnapshot(Identifier fluidId, int amountMb) {
+        record FluidSnapshot(@Nullable Identifier fluidId, int amountMb) {
         }
 
-        private void updateSnapshots(TransactionContext transaction) {
-            snapshots.addLast(new FluidSnapshot(tank.getFluidId(), tank.getStoredMb()));
-            for (int depth = 0; depth <= transaction.nestingDepth(); depth++) {
-                transaction.getOpenTransaction(depth).addCloseCallback((closed, result) -> {
-                    // Nested commit keeps the snapshot (the outer-level
-                    // callback rolls it back on outer abort); root commit
-                    // releases it. See the energy adapter comment.
-                    if (result == TransactionContext.Result.ABORTED) {
-                        if (!snapshots.isEmpty()) {
-                            restore(snapshots.getLast());
-                            snapshots.removeLast();
-                        }
-                    } else if (closed.nestingDepth() == 0 && !snapshots.isEmpty()) {
-                        snapshots.removeLast();
-                    }
-                    if (result == TransactionContext.Result.COMMITTED) {
-                        // A committed transaction (nested or root) changed the
-                        // stored fluid: cache consumers must see a new version.
-                        version++;
-                    }
-                });
-            }
+        @Override
+        protected FluidSnapshot createSnapshot() {
+            return new FluidSnapshot(tank.getFluidId(), tank.getStoredMb());
         }
 
-        private void restore(FluidSnapshot snapshot) {
+        @Override
+        protected void readSnapshot(FluidSnapshot snapshot) {
             if (!tank.isEmpty()) {
                 tank.drain(tank.getStoredMb(), false);
             }
@@ -324,9 +271,6 @@ public final class FabricAdapters {
                 updateSnapshots(transaction);
             }
             tank.fill(identifier(resource.getFluid()), accepted, false);
-            if (transaction == null) {
-                version++;
-            }
             return accepted * DROPLETS_PER_MB;
         }
 
@@ -346,9 +290,6 @@ public final class FabricAdapters {
                 updateSnapshots(transaction);
             }
             tank.drain(accepted, false);
-            if (transaction == null) {
-                version++;
-            }
             return accepted * DROPLETS_PER_MB;
         }
 
@@ -359,7 +300,7 @@ public final class FabricAdapters {
 
         @Override
         public long getVersion() {
-            return version;
+            return tank.getVersion();
         }
 
         private Fluid fluid() {
@@ -407,12 +348,11 @@ public final class FabricAdapters {
     // tank), ported from the stable InputOutputFluidStorageHandler behaviour.
     // Transaction support mirrors the single-tank adapter: a whole-array
     // snapshot restores every tank on abort.
-    public static final class TanksAdapter implements Storage<FluidVariant> {
+    public static final class TanksAdapter extends SnapshotParticipant<List<TanksAdapter.TankSnapshot>>
+        implements Storage<FluidVariant> {
         private final MachineFluidTank[] tanks;
         private final int fillIndex;
         private final int drainIndex;
-        private final ArrayDeque<List<TankSnapshot>> snapshots = new ArrayDeque<>();
-        private long version;
 
         TanksAdapter(MachineFluidTank[] tanks, int fillIndex, int drainIndex) {
             this.tanks = tanks;
@@ -420,36 +360,20 @@ public final class FabricAdapters {
             this.drainIndex = drainIndex;
         }
 
-        record TankSnapshot(Identifier fluidId, int amountMb) {
+        record TankSnapshot(@Nullable Identifier fluidId, int amountMb) {
         }
 
-        private void updateSnapshots(TransactionContext transaction) {
+        @Override
+        protected List<TankSnapshot> createSnapshot() {
             List<TankSnapshot> snapshot = new ArrayList<>(tanks.length);
             for (MachineFluidTank tank : tanks) {
                 snapshot.add(new TankSnapshot(tank.getFluidId(), tank.getStoredMb()));
             }
-            snapshots.addLast(snapshot);
-            for (int depth = 0; depth <= transaction.nestingDepth(); depth++) {
-                transaction.getOpenTransaction(depth).addCloseCallback((closed, result) -> {
-                    // Nested commit keeps the snapshot (the outer-level
-                    // callback rolls it back on outer abort); root commit
-                    // releases it. See the energy adapter comment.
-                    if (result == TransactionContext.Result.ABORTED) {
-                        if (!snapshots.isEmpty()) {
-                            restore(snapshots.getLast());
-                            snapshots.removeLast();
-                        }
-                    } else if (closed.nestingDepth() == 0 && !snapshots.isEmpty()) {
-                        snapshots.removeLast();
-                    }
-                    if (result == TransactionContext.Result.COMMITTED) {
-                        version++;
-                    }
-                });
-            }
+            return snapshot;
         }
 
-        private void restore(List<TankSnapshot> snapshot) {
+        @Override
+        protected void readSnapshot(List<TankSnapshot> snapshot) {
             for (int i = 0; i < snapshot.size() && i < tanks.length; i++) {
                 MachineFluidTank tank = tanks[i];
                 TankSnapshot stored = snapshot.get(i);
@@ -460,7 +384,6 @@ public final class FabricAdapters {
                     tank.fill(stored.fluidId(), stored.amountMb(), false);
                 }
             }
-            version++;
         }
 
         @Override
@@ -498,9 +421,6 @@ public final class FabricAdapters {
                 updateSnapshots(transaction);
             }
             tank.fill(identifier(resource.getFluid()), accepted, false);
-            if (transaction == null) {
-                version++;
-            }
             return accepted * DROPLETS_PER_MB;
         }
 
@@ -521,9 +441,6 @@ public final class FabricAdapters {
                 updateSnapshots(transaction);
             }
             tank.drain(accepted, false);
-            if (transaction == null) {
-                version++;
-            }
             return accepted * DROPLETS_PER_MB;
         }
 
@@ -538,6 +455,10 @@ public final class FabricAdapters {
 
         @Override
         public long getVersion() {
+            long version = 0;
+            for (MachineFluidTank tank : tanks) {
+                version += tank.getVersion();
+            }
             return version;
         }
 

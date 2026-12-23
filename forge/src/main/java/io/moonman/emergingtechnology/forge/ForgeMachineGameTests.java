@@ -125,6 +125,7 @@ public final class ForgeMachineGameTests {
             .fill(ModFluidIds.WATER, 2000, false);
         machine.inventory().insert(0, new ItemStack(MachineContent.FERTILIZER_ITEM, 2), false);
         machine.energyCapabilityView().receive(1000, false);
+        MachineGameTestScenarios.verifyInjectorPartialTankGuard(helper, machine);
         helper.startSequence()
             .thenExecuteAfter(30, () -> MachineGameTestScenarios.verifyInjectorFullCycle(helper, machine))
             .thenSucceed();
