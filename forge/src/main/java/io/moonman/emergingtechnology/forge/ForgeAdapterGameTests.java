@@ -147,6 +147,12 @@ public final class ForgeAdapterGameTests {
         if (blockEntity == null) {
             return;
         }
+        if (!ForgeFluids.NUTRIENT_TYPE.get().getDescriptionId().equals("fluid.emergingtechnology.nutrient")
+            || !ForgeFluids.CARBON_DIOXIDE_TYPE.get().getDescriptionId()
+                .equals("fluid.emergingtechnology.carbondioxide")) {
+            helper.fail("Forge fluid types must use their fluid.* translation keys");
+            return;
+        }
         AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.fluidTanks()[1]);
         helper.setBlock(pos, Blocks.AIR);
         helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
