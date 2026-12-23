@@ -7,6 +7,7 @@ import io.moonman.emergingtechnology.gametest.AdapterGameTestScenarios;
 import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
 import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
 import io.moonman.emergingtechnology.menu.MachineMenu;
+import io.moonman.emergingtechnology.recipes.RecipeInputs;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
@@ -30,6 +33,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.crafting.CustomDisplayIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
@@ -88,7 +92,31 @@ public final class NeoForgeAdapterGameTests {
     }
 
     public static void testAdapterSurvivalRecipes(GameTestHelper helper) {
+        verifyCustomDisplayIngredient(helper);
         AdapterGameTestScenarios.verifySurvivalRecipes(helper);
+    }
+
+    private static void verifyCustomDisplayIngredient(GameTestHelper helper) {
+        var custom = CustomDisplayIngredient.of(Ingredient.of(Items.BEEF), Ingredient.of(Items.PORKCHOP).display());
+        var accepted = RecipeInputs.resolveAccepted(custom);
+        var displayed = RecipeInputs.resolveDisplay(custom, SlotDisplayContext.fromLevel(helper.getLevel()));
+        if (accepted.size() != 1 || !accepted.getFirst().is(Items.BEEF)
+            || displayed.size() != 1 || !displayed.getFirst().is(Items.PORKCHOP)) {
+            helper.fail("Custom display must not replace the accepted ingredient: accepted=" + accepted
+                + ", displayed=" + displayed);
+            return;
+        }
+        var partial = CustomDisplayIngredient.of(Ingredient.of(Items.BEEF, Items.CHICKEN),
+            Ingredient.of(Items.BEEF).display());
+        var acceptedPartial = RecipeInputs.resolveAccepted(partial);
+        var displayedPartial = RecipeInputs.resolveDisplay(partial, SlotDisplayContext.fromLevel(helper.getLevel()));
+        if (acceptedPartial.size() != 2
+            || acceptedPartial.stream().noneMatch(stack -> stack.is(Items.BEEF))
+            || acceptedPartial.stream().noneMatch(stack -> stack.is(Items.CHICKEN))
+            || displayedPartial.size() != 1 || !displayedPartial.getFirst().is(Items.BEEF)) {
+            helper.fail("Partial display must not truncate accepted ingredients: accepted=" + acceptedPartial
+                + ", displayed=" + displayedPartial);
+        }
     }
 
     public static void testAdapterConfigFile(GameTestHelper helper) {

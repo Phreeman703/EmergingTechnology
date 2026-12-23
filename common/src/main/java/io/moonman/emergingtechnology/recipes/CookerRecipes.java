@@ -6,7 +6,6 @@ import io.moonman.emergingtechnology.content.ContentItems;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -80,18 +79,15 @@ public final class CookerRecipes {
                 continue;
             }
 
-            smelting.input().items()
-                .map(Holder::value)
-                .forEach(item -> {
-                    ItemStack input = new ItemStack(item);
-                    if (input.isEmpty() || !input.has(DataComponents.CONSUMABLE)) {
-                        return; // the cooker is a food cooker — edible inputs only (1:1 with 1.12)
-                    }
-                    ItemStack result = smelting.assemble(new SingleRecipeInput(input));
-                    if (!result.isEmpty()) {
-                        RECIPES.add(new MachineRecipe(result.copy(), input.copy()));
-                    }
-                });
+            for (ItemStack input : RecipeInputs.resolveAccepted(smelting.input())) {
+                if (input.isEmpty() || !input.has(DataComponents.CONSUMABLE)) {
+                    continue; // the cooker is a food cooker — edible inputs only (1:1 with 1.12)
+                }
+                ItemStack result = smelting.assemble(new SingleRecipeInput(input));
+                if (!result.isEmpty()) {
+                    RECIPES.add(new MachineRecipe(result.copy(), input.copy()));
+                }
+            }
         }
     }
 

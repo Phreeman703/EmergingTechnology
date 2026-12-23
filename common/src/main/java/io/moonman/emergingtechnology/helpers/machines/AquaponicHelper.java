@@ -2,6 +2,7 @@ package io.moonman.emergingtechnology.helpers.machines;
 
 import io.moonman.emergingtechnology.config.MachineConfig;
 import io.moonman.emergingtechnology.content.ContentBlocks;
+import io.moonman.emergingtechnology.fluid.ModFluidIds;
 import io.moonman.emergingtechnology.helpers.machines.classes.FishPair;
 import io.moonman.emergingtechnology.item.MachineItemStackHandler;
 import io.moonman.emergingtechnology.machines.aquaponic.AquaponicBlockEntity;
@@ -15,7 +16,6 @@ import java.util.Random;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -287,7 +287,7 @@ public class AquaponicHelper {
         }
 
         FluidState fluid = level.getFluidState(pos);
-        return fluid.is(FluidTags.WATER) && fluid.createLegacyBlock().getBlock() == Blocks.WATER;
+        return fluid.is(ModFluidIds.WATER_TAG) && fluid.createLegacyBlock().getBlock() == Blocks.WATER;
     }
 
     private static boolean requiresFill(Level level, BlockPos pos) {
