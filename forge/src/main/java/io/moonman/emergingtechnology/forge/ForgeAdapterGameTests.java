@@ -7,6 +7,7 @@ import io.moonman.emergingtechnology.gametest.AdapterGameTestScenarios;
 import io.moonman.emergingtechnology.machines.battery.BatteryBlockEntity;
 import io.moonman.emergingtechnology.machines.injector.InjectorBlockEntity;
 import io.moonman.emergingtechnology.menu.MachineMenu;
+import io.moonman.emergingtechnology.recipes.RecipeInputs;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,11 +24,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.crafting.ingredients.CompoundIngredient;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -143,6 +147,12 @@ public final class ForgeAdapterGameTests {
         if (blockEntity == null) {
             return;
         }
+        if (!ForgeFluids.NUTRIENT_TYPE.get().getDescriptionId().equals("fluid.emergingtechnology.nutrient")
+            || !ForgeFluids.CARBON_DIOXIDE_TYPE.get().getDescriptionId()
+                .equals("fluid.emergingtechnology.carbondioxide")) {
+            helper.fail("Forge fluid types must use their fluid.* translation keys");
+            return;
+        }
         AdapterGameTestScenarios.verifyFluidSimCommitAbort(helper, blockEntity.fluidTanks()[1]);
         helper.setBlock(pos, Blocks.AIR);
         helper.setBlock(pos, MachineContent.INJECTOR_BLOCK);
@@ -245,7 +255,18 @@ public final class ForgeAdapterGameTests {
 
     @GameTest
     public void testAdapterSurvivalRecipes(GameTestHelper helper) {
+        verifyCompoundIngredient(helper);
         AdapterGameTestScenarios.verifySurvivalRecipes(helper);
+    }
+
+    private static void verifyCompoundIngredient(GameTestHelper helper) {
+        var compound = CompoundIngredient.of(Ingredient.of(Items.BEEF), Ingredient.of(Items.COOKED_BEEF));
+        var resolved = RecipeInputs.resolveDisplay(compound, SlotDisplayContext.fromLevel(helper.getLevel()));
+        if (resolved.size() != 2
+            || resolved.stream().noneMatch(stack -> stack.is(Items.BEEF))
+            || resolved.stream().noneMatch(stack -> stack.is(Items.COOKED_BEEF))) {
+            helper.fail("Custom compound ingredient must resolve both children: " + resolved);
+        }
     }
 
     @GameTest

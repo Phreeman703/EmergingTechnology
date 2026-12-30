@@ -132,6 +132,9 @@ public class BatteryBlockEntity extends MachineBlockEntity {
         }
         this.configuration.setSideInput(SIDE_ORDER[side], (buttonId % 2 == 1));
         syncInputBlockstate();
+        if (level != null) {
+            EnergyNetwork.invalidate(level, getBlockPos());
+        }
         setChanged();
         return true;
     }

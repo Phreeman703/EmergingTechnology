@@ -18,13 +18,13 @@ import io.moonman.emergingtechnology.recipes.InjectorRecipes;
 import io.moonman.emergingtechnology.recipes.MachineRecipe;
 import io.moonman.emergingtechnology.recipes.OptimiserRecipes;
 import io.moonman.emergingtechnology.recipes.ProcessorRecipes;
+import io.moonman.emergingtechnology.recipes.RecipeInputs;
 import io.moonman.emergingtechnology.recipes.ScaffolderRecipes;
 import io.moonman.emergingtechnology.recipes.ShredderRecipes;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -211,13 +211,12 @@ public final class MachineDisplayRecipeFactory {
         return display.craftingStation().resolveForStacks(context).stream().anyMatch(stack -> stack.is(Items.FURNACE));
     }
 
-    public static List<MachineDisplayRecipe> cookerSmelting(RecipeHolder<SmeltingRecipe> holder) {
-        if (MachineConfig.cookerDisabled()) {
+    public static List<MachineDisplayRecipe> cookerSmelting(RecipeHolder<?> holder, ContextMap context) {
+        if (MachineConfig.cookerDisabled() || !(holder.value() instanceof SmeltingRecipe recipe)) {
             return List.of();
         }
         List<MachineDisplayRecipe> displays = new ArrayList<>();
-        SmeltingRecipe recipe = holder.value();
-        List<ItemStack> inputs = recipe.input().items().map(Holder::value).map(ItemStack::new)
+        List<ItemStack> inputs = RecipeInputs.resolveDisplay(recipe.input(), context).stream()
             .filter(input -> !input.isEmpty() && input.has(DataComponents.CONSUMABLE)).toList();
         for (int i = 0; i < inputs.size(); i++) {
             ItemStack input = inputs.get(i);

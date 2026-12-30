@@ -57,8 +57,11 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -859,7 +862,32 @@ public final class RegressionGameTestScenarios {
                 return;
             }
         }
+        verifyItemLoreComponents(helper);
         helper.succeed();
+    }
+
+    private static void verifyItemLoreComponents(GameTestHelper helper) {
+        List<Item> items = List.of(ContentItems.SYRINGE_COW, ContentItems.SAMPLE_COW,
+            ContentItems.SYNTHETIC_COW_RAW);
+        List<String> descriptionKeys = List.of("info.emergingtechnology.syringe.description",
+            "info.emergingtechnology.sample.description", "info.emergingtechnology.rawmeat.description");
+        for (int i = 0; i < items.size(); i++) {
+            var lore = new ItemStack(items.get(i)).get(DataComponents.LORE);
+            if (lore == null || lore.lines().size() != 1) {
+                helper.fail("Item must have one dynamic lore line: " + items.get(i));
+                return;
+            }
+            Component line = lore.lines().getFirst();
+            if (!(line.getContents() instanceof TranslatableContents description)
+                || !description.getKey().equals(descriptionKeys.get(i))
+                || description.getArgs().length != 1
+                || !(description.getArgs()[0] instanceof Component entityComponent)
+                || !(entityComponent.getContents() instanceof TranslatableContents entity)
+                || !entity.getKey().equals("entity.minecraft.cow")) {
+                helper.fail("Item lore must retain translatable description and entity keys: " + items.get(i));
+                return;
+            }
+        }
     }
 
     private static Set<String> readLocale(GameTestHelper helper, String locale) {

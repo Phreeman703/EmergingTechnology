@@ -79,7 +79,7 @@ public final class FabricAdapterGameTests {
         }
         AdapterGameTestScenarios.verifyItemHandlerSimCommitAbort(helper, blockEntity.inventory());
         // The main scenario leaves the input slot occupied; reset before the
-        // ContainerStorage checks so they start from an empty machine.
+        // AutomationItemStorage checks so they start from an empty machine.
         resetBlockEntity(helper, pos);
         blockEntity = blockEntityAt(helper, pos);
         if (blockEntity == null) {
@@ -92,7 +92,7 @@ public final class FabricAdapterGameTests {
             return;
         }
         long inserted;
-        // ContainerStorage is managed by the fabric transaction machinery,
+        // AutomationItemStorage is managed by the fabric transaction machinery,
         // so this insert must run inside a committed transaction.
         try (Transaction tx =
                  Transaction.openOuter()) {
@@ -112,6 +112,70 @@ public final class FabricAdapterGameTests {
         }
         if (blockEntity.inventory().getStackInSlot(0).getCount() != 20) {
             helper.fail("Fabric item adapter abort must roll back");
+            return;
+        }
+        try (Transaction txLarge = Transaction.openOuter()) {
+            inserted = items.insert(ItemVariant.of(MachineContent.FERTILIZER_ITEM),
+                (long) Integer.MAX_VALUE + 1, txLarge);
+            txLarge.commit();
+        }
+        if (inserted != 44 || blockEntity.inventory().getStackInSlot(0).getCount() != 64) {
+            helper.fail("Fabric item adapter must report the accepted probe part: accepted=" + inserted
+                + ", stored=" + blockEntity.inventory().getStackInSlot(0).getCount());
+            return;
+        }
+        resetBlockEntity(helper, pos);
+        blockEntity = blockEntityAt(helper, pos);
+        if (blockEntity == null) {
+            return;
+        }
+        items = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+        if (items == null) {
+            helper.fail("Item storage missing after reset");
+            return;
+        }
+        try (Transaction txLarge = Transaction.openOuter()) {
+            inserted = items.insert(ItemVariant.of(MachineContent.FERTILIZER_ITEM), Long.MAX_VALUE, txLarge);
+            txLarge.commit();
+        }
+        if (inserted != 64 || blockEntity.inventory().getStackInSlot(0).getCount() != 64) {
+            helper.fail("Fabric item adapter must accept Long.MAX_VALUE without overflow: accepted=" + inserted
+                + ", stored=" + blockEntity.inventory().getStackInSlot(0).getCount());
+            return;
+        }
+        resetBlockEntity(helper, pos);
+        blockEntity = blockEntityAt(helper, pos);
+        items = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), Direction.UP);
+        if (blockEntity == null || items == null) {
+            helper.fail("Item storage missing before nested transactions");
+            return;
+        }
+        try (Transaction outer = Transaction.openOuter()) {
+            items.insert(ItemVariant.of(MachineContent.FERTILIZER_ITEM), 10, outer);
+            try (Transaction middle = outer.openNested()) {
+                items.insert(ItemVariant.of(MachineContent.FERTILIZER_ITEM), 10, middle);
+                try (Transaction inner = middle.openNested()) {
+                    items.insert(ItemVariant.of(MachineContent.FERTILIZER_ITEM), 10, inner);
+                }
+            }
+            outer.commit();
+        }
+        if (blockEntity.inventory().getStackInSlot(0).getCount() != 10) {
+            helper.fail("Fabric item three-level rollback mismatch: stored="
+                + blockEntity.inventory().getStackInSlot(0).getCount());
+            return;
+        }
+        long directInserted = items.insert(ItemVariant.of(MachineContent.FERTILIZER_ITEM), 5, null);
+        if (directInserted != 5 || blockEntity.inventory().getStackInSlot(0).getCount() != 15) {
+            helper.fail("Fabric item direct insert failed: accepted=" + directInserted
+                + ", stored=" + blockEntity.inventory().getStackInSlot(0).getCount());
+            return;
+        }
+        blockEntity.inventory().insertInternal(1, new ItemStack(MachineContent.FERTILIZER_ITEM, 8), false);
+        long directExtracted = items.extract(ItemVariant.of(MachineContent.FERTILIZER_ITEM), 3, null);
+        if (directExtracted != 3 || blockEntity.inventory().getStackInSlot(1).getCount() != 5) {
+            helper.fail("Fabric item direct extract failed: extracted=" + directExtracted
+                + ", output=" + blockEntity.inventory().getStackInSlot(1).getCount());
             return;
         }
         helper.succeed();
@@ -193,6 +257,32 @@ public final class FabricAdapterGameTests {
             helper.fail("Fabric energy adapter direct insert failed");
             return;
         }
+        blockEntity.energyStorage().setStored(0);
+        try (Transaction outer = Transaction.openOuter()) {
+            energy.insert(100, outer);
+            try (Transaction middle = outer.openNested()) {
+                energy.insert(100, middle);
+                try (Transaction inner = middle.openNested()) {
+                    energy.insert(100, inner);
+                }
+                if (blockEntity.energyStorage().getStored() != 200) {
+                    helper.fail("Fabric energy inner abort mismatch: stored="
+                        + blockEntity.energyStorage().getStored());
+                    return;
+                }
+            }
+            if (blockEntity.energyStorage().getStored() != 100) {
+                helper.fail("Fabric energy middle abort mismatch: stored="
+                    + blockEntity.energyStorage().getStored());
+                return;
+            }
+            outer.commit();
+        }
+        if (blockEntity.energyStorage().getStored() != 100) {
+            helper.fail("Fabric energy three-level commit mismatch: stored="
+                + blockEntity.energyStorage().getStored());
+            return;
+        }
         helper.succeed();
     }
 
@@ -223,7 +313,13 @@ public final class FabricAdapterGameTests {
             helper.fail("Fabric injector water input failed");
             return;
         }
+        long versionBeforeDirectChange = tank.getVersion();
         blockEntity.fillNutrient(1000);
+        if (tank.getVersion() <= versionBeforeDirectChange) {
+            helper.fail("Fabric fluid version must change after a direct machine tank mutation: before="
+                + versionBeforeDirectChange + ", after=" + tank.getVersion());
+            return;
+        }
         long drained = tank.extract(nutrient, 400 * dropletsPerMb, null);
         if (drained != 400 * dropletsPerMb || blockEntity.getNutrientFluid() != 600
             || blockEntity.getWater() != 1000) {
@@ -246,6 +342,28 @@ public final class FabricAdapterGameTests {
         }
         if (blockEntity.getNutrientFluid() != 600) {
             helper.fail("Fabric injector abort must restore the nutrient output");
+            return;
+        }
+        try (Transaction outer = Transaction.openOuter()) {
+            tank.insert(water, 100 * dropletsPerMb, outer);
+            try (Transaction middle = outer.openNested()) {
+                tank.insert(water, 100 * dropletsPerMb, middle);
+                try (Transaction inner = middle.openNested()) {
+                    tank.insert(water, 100 * dropletsPerMb, inner);
+                }
+                if (blockEntity.getWater() != 1500) {
+                    helper.fail("Fabric fluid inner abort mismatch: water=" + blockEntity.getWater());
+                    return;
+                }
+            }
+            if (blockEntity.getWater() != 1400) {
+                helper.fail("Fabric fluid middle abort mismatch: water=" + blockEntity.getWater());
+                return;
+            }
+            outer.commit();
+        }
+        if (blockEntity.getWater() != 1400) {
+            helper.fail("Fabric fluid three-level commit mismatch: water=" + blockEntity.getWater());
             return;
         }
         helper.succeed();

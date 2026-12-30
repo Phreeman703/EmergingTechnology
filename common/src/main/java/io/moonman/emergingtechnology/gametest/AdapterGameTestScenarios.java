@@ -31,6 +31,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
 
 // Loader-independent assertions shared by the forge/neoforge/fabric adapter
@@ -120,6 +121,10 @@ public final class AdapterGameTestScenarios {
     public static void verifyFluidSimCommitAbort(GameTestHelper helper, MachineFluidTank tank) {
         var nutrient = BuiltInRegistries.FLUID.getOptional(ModFluidIds.NUTRIENT).orElseThrow();
         var carbonDioxide = BuiltInRegistries.FLUID.getOptional(ModFluidIds.CARBON_DIOXIDE).orElseThrow();
+        if (!BuiltInRegistries.FLUID.wrapAsHolder(Fluids.WATER).is(ModFluidIds.WATER_TAG)) {
+            helper.fail("The ET water tag must include the vanilla water tag");
+            return;
+        }
         var emptyBucketItem = BuiltInRegistries.ITEM.getResourceKey(Items.AIR).orElseThrow();
         if (!emptyBucketItem.equals(nutrient.getBucket()) || !emptyBucketItem.equals(carbonDioxide.getBucket())) {
             helper.fail("A fluid without a bucket item must return the air item key, not null");
@@ -291,7 +296,8 @@ public final class AdapterGameTestScenarios {
             new RangeExpectation(AdapterConfigSchema.SECTION_GROWBED, "biocharDestroyProbability", 0, 999),
             new RangeExpectation(AdapterConfigSchema.SECTION_INJECTOR, "energyBaseUsage", 1, Integer.MAX_VALUE),
             new RangeExpectation(AdapterConfigSchema.SECTION_INJECTOR, "waterBaseUsage", 1, Integer.MAX_VALUE),
-            new RangeExpectation(AdapterConfigSchema.SECTION_INJECTOR, "fluidGenerated", 1, Integer.MAX_VALUE),
+            new RangeExpectation(AdapterConfigSchema.SECTION_INJECTOR, "fluidGenerated", 1,
+                MachineContent.INJECTOR_FLUID_CAPACITY),
             new RangeExpectation(AdapterConfigSchema.SECTION_INJECTOR, "baseTimeTaken", 1, Integer.MAX_VALUE),
             new RangeExpectation(AdapterConfigSchema.SECTION_INJECTOR, "fluidTransferRate", 1, Integer.MAX_VALUE),
             new RangeExpectation(AdapterConfigSchema.SECTION_SCRUBBER, "scrubberEnergyBaseUsage", 1, Integer.MAX_VALUE),

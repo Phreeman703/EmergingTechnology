@@ -1,9 +1,11 @@
 {
   "required": true,
+  "minVersion": "0.8.7",
   "package": "io.moonman.emergingtechnology.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockBehaviourRandomTickInvoker",
+    "BlockEntityEnergyNetworkMixin",
     "CactusBlockMixin",
     "SugarCaneBlockMixin",
     "VegetationBlockMixin"

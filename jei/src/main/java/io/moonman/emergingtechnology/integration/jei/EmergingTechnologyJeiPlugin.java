@@ -21,7 +21,10 @@ import io.moonman.emergingtechnology.recipes.view.MachineDisplayRecipeFactory;
 
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 import org.jspecify.annotations.Nullable;
 
@@ -129,8 +132,12 @@ public final class EmergingTechnologyJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
+        var level = Minecraft.getInstance().level;
+        ContextMap context = level == null
+            ? ContextMap.builder().buildAndValidate(SlotDisplayContext.CONTEXT)
+            : SlotDisplayContext.fromLevel(level);
         List<MachineDisplayRecipe> recipes = jeiRuntime.getRecipeManager().createRecipeLookup(RecipeTypes.SMELTING).get()
-            .flatMap(holder -> MachineDisplayRecipeFactory.cookerSmelting(holder).stream()).toList();
+            .flatMap(holder -> MachineDisplayRecipeFactory.cookerSmelting(holder, context).stream()).toList();
         jeiRuntime.getRecipeManager().addRecipes(JeiRecipeTypes.COOKER, recipes);
     }
 

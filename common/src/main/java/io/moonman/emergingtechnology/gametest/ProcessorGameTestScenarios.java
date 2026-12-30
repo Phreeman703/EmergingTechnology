@@ -40,18 +40,27 @@ import io.moonman.emergingtechnology.menu.MachineMenu;
 import io.moonman.emergingtechnology.recipes.CookerRecipes;
 import io.moonman.emergingtechnology.recipes.FabricatorRecipe;
 import io.moonman.emergingtechnology.recipes.FabricatorRecipes;
+import io.moonman.emergingtechnology.recipes.RecipeInputs;
+import io.moonman.emergingtechnology.recipes.view.MachineDisplayRecipeFactory;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -153,9 +162,44 @@ public final class ProcessorGameTestScenarios {
             helper.fail("The cooked beef must be consumed from the input slot");
             return;
         }
+        verifyCookerDisplayParity(helper);
         // Sunlight keeps heating: at the cap the cooker simply holds 675K —
         // no "consumption" assertion here (1:1 with the stable cooker).
         helper.succeed();
+    }
+
+    private static void verifyCookerDisplayParity(GameTestHelper helper) {
+        if (!(helper.getLevel() instanceof ServerLevel level)) {
+            helper.fail("Cooker display parity requires a server level");
+            return;
+        }
+        var context = SlotDisplayContext.fromLevel(level);
+        var woolTag = level.registryAccess().lookupOrThrow(Registries.ITEM).get(ItemTags.WOOL).orElseThrow();
+        var woolIngredient = Ingredient.of(woolTag);
+        var wool = RecipeInputs.resolveDisplay(woolIngredient, context);
+        if (wool.isEmpty() || wool.stream().anyMatch(stack -> !stack.is(ItemTags.WOOL))) {
+            helper.fail("Ingredient display must expand the named wool tag into concrete stacks");
+            return;
+        }
+        var emptyContext = ContextMap.builder().buildAndValidate(SlotDisplayContext.CONTEXT);
+        var fallbackWool = RecipeInputs.resolveDisplay(woolIngredient, emptyContext);
+        if (fallbackWool.size() != wool.size() || fallbackWool.stream().anyMatch(stack -> !stack.is(ItemTags.WOOL))) {
+            helper.fail("Ingredient fallback must preserve a named tag without registry context");
+            return;
+        }
+        for (var holder : level.recipeAccess().getRecipes()) {
+            if (holder.value() instanceof SmeltingRecipe recipe && recipe.input().test(new ItemStack(Items.BEEF))) {
+                var displays = MachineDisplayRecipeFactory.cookerSmelting(holder, context);
+                boolean matches = displays.stream().anyMatch(display ->
+                    display.inputs().stream().anyMatch(stack -> stack.is(Items.BEEF))
+                        && display.outputs().stream().anyMatch(stack -> stack.is(Items.COOKED_BEEF)));
+                if (!matches) {
+                    helper.fail("Cooker display path must preserve the beef smelting recipe");
+                }
+                return;
+            }
+        }
+        helper.fail("Cooker display parity requires the vanilla beef smelting recipe");
     }
 
     // Waste collector: the GTS world is superflat (plains) — explicitly

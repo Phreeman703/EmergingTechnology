@@ -35,21 +35,30 @@ import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.Fluid;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 
 // Fabric client entry point: registers machine GUI screens and block entity
 // renderers in the vanilla client registries.
 public final class EmergingTechnologyFabricClient implements ClientModInitializer {
+    private static final String NUTRIENT_STILL_MODEL = "block/nutrient_still";
+    private static final String NUTRIENT_FLOW_MODEL = "block/nutrient_flow";
+    private static final String CARBON_DIOXIDE_MODEL = "block/carbondioxide";
+
     @Override
     // BET holders stay BlockEntityType<?> in common; the client casts them
     // to the exact type just registered — safe by construction.
@@ -115,6 +124,18 @@ public final class EmergingTechnologyFabricClient implements ClientModInitialize
             (BlockEntityType<ScrubberBlockEntity>)
                 MachineContent.SCRUBBER_BLOCK_ENTITY_TYPE,
             ScrubberTurbineRenderer::new);
+
+        registerFluid(FabricPlatform.NUTRIENT_SOURCE, NUTRIENT_STILL_MODEL, NUTRIENT_FLOW_MODEL);
+        registerFluid(FabricPlatform.NUTRIENT_FLOWING, NUTRIENT_STILL_MODEL, NUTRIENT_FLOW_MODEL);
+        registerFluid(FabricPlatform.CARBON_DIOXIDE_SOURCE, CARBON_DIOXIDE_MODEL, CARBON_DIOXIDE_MODEL);
+        registerFluid(FabricPlatform.CARBON_DIOXIDE_FLOWING, CARBON_DIOXIDE_MODEL, CARBON_DIOXIDE_MODEL);
+    }
+
+    private static void registerFluid(Fluid fluid, String still, String flowing) {
+        Material stillMaterial = new Material(Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, still));
+        Material flowingMaterial = new Material(Identifier.fromNamespaceAndPath(MachineContent.MOD_ID, flowing));
+        FluidRenderingRegistry.register(fluid,
+            new FluidModel.Unbaked(stillMaterial, flowingMaterial, stillMaterial, null));
     }
 
     private static <T extends BlockEntity, S extends BlockEntityRenderState> void registerRenderer(

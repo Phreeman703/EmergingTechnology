@@ -1,9 +1,9 @@
 package io.moonman.emergingtechnology.config;
 
+import io.moonman.emergingtechnology.content.MachineContent;
 
-// Adapter-layer config schema. Kept in a separate class with no references to
-// the content classes: touching the content classes during the mod constructor
-// phase would eagerly create block instances after the Forge registry freeze.
+// Adapter-layer config schema. Only compile-time content constants are used:
+// they are inlined and cannot trigger registry-backed content initialization.
 public final class AdapterConfigSchema {
     // Section names of the config schema; the platform config adapters and
     // the runtime accessors read values through the same names.
@@ -102,7 +102,7 @@ public final class AdapterConfigSchema {
         .addBool(SECTION_INJECTOR, PARAM_DISABLED, false)
         .addInt(SECTION_INJECTOR, "energyBaseUsage", 40, 1, Integer.MAX_VALUE)
         .addInt(SECTION_INJECTOR, "waterBaseUsage", 60, 1, Integer.MAX_VALUE)
-        .addInt(SECTION_INJECTOR, "fluidGenerated", 60, 1, Integer.MAX_VALUE)
+        .addInt(SECTION_INJECTOR, "fluidGenerated", 60, 1, MachineContent.INJECTOR_FLUID_CAPACITY)
         .addInt(SECTION_INJECTOR, "baseTimeTaken", 10, 1, Integer.MAX_VALUE)
         .addInt(SECTION_INJECTOR, "fluidTransferRate", 600, 1, Integer.MAX_VALUE)
         // Electrics — original generator defaults and bounds

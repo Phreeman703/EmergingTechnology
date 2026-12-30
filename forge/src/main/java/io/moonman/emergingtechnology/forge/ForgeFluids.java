@@ -75,7 +75,7 @@ public final class ForgeFluids {
     private static FluidType makeType(String name, int density, int viscosity, int temperature,
         Identifier stillTexture, Identifier flowingTexture) {
         FluidType.Properties properties = FluidType.Properties.create()
-            .descriptionId("block." + MachineContent.MOD_ID + "." + name)
+            .descriptionId("fluid." + MachineContent.MOD_ID + "." + name)
             .density(density)
             .viscosity(viscosity)
             .temperature(temperature)

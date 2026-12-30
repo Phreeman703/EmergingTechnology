@@ -103,6 +103,29 @@ public final class MachineGameTestScenarios {
         helper.succeed();
     }
 
+    public static void verifyInjectorPartialTankGuard(GameTestHelper helper, InjectorBlockEntity machine) {
+        MachineFluidTank nutrient = machine.fluidTanks()[machine.externalDrainTankIndex()];
+        int initialNutrient = nutrient.getCapacityMb() - MachineConfig.injectorFluidGenerated() + 20;
+        nutrient.fill(ModFluidIds.NUTRIENT, initialNutrient, false);
+        int initialWater = machine.getWater();
+        int initialEnergy = machine.getEnergy();
+        int initialItems = machine.getInputStack().getCount();
+
+        machine.cycle();
+
+        if (machine.getNutrientFluid() != initialNutrient || machine.getWater() != initialWater
+            || machine.getEnergy() != initialEnergy || machine.getInputStack().getCount() != initialItems
+            || machine.getField(MachineBlockEntity.FIELD_PROGRESS) != 0) {
+            helper.fail("Injector must wait for the whole nutrient portion: nutrient="
+                + machine.getNutrientFluid() + "/" + initialNutrient + ", water=" + machine.getWater()
+                + "/" + initialWater + ", energy=" + machine.getEnergy() + "/" + initialEnergy
+                + ", items=" + machine.getInputStack().getCount() + "/" + initialItems
+                + ", progress=" + machine.getField(MachineBlockEntity.FIELD_PROGRESS));
+            return;
+        }
+        nutrient.drain(initialNutrient, false);
+    }
+
     // Nutrient push: nutrient appears in the adjacent Grow Bed with its fluid
     // id preserved. Two adjacent injectors bounce the charge between their
     // tanks within a single tick, so a second injector is not a stable target

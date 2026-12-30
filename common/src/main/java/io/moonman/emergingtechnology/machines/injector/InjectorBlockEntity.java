@@ -134,8 +134,8 @@ public class InjectorBlockEntity extends MachineBlockEntity implements NutrientC
             return;
         }
 
-        // Nutrient tank full
-        if (getNutrientFluid() >= MachineContent.INJECTOR_FLUID_CAPACITY) {
+        int fluidGenerated = MachineConfig.injectorFluidGenerated();
+        if (nutrient.getSpaceMb() < fluidGenerated) {
             return;
         }
 
@@ -161,7 +161,7 @@ public class InjectorBlockEntity extends MachineBlockEntity implements NutrientC
         }
 
         water.drain(fluidUse, false);
-        nutrient.fill(ModFluidIds.NUTRIENT, MachineConfig.injectorFluidGenerated(), false);
+        nutrient.fill(ModFluidIds.NUTRIENT, fluidGenerated, false);
 
         items.insertInternal(1, plannedStack.copy(), false);
         items.extract(0, 1, false);

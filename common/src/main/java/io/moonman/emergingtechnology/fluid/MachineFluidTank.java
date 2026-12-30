@@ -13,7 +13,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.FluidTags;
 
 import org.jspecify.annotations.Nullable;
 
@@ -24,6 +23,7 @@ public final class MachineFluidTank {
     private final int capacityMb;
     private @Nullable Identifier fluidId;
     private int storedMb;
+    private long version;
     private @Nullable IntConsumer onChange;
     // Optional whitelist: a null set accepts any fluid (legacy behaviour);
     // machines with dedicated tanks (water vs CO2) lock their tanks down so
@@ -31,7 +31,7 @@ public final class MachineFluidTank {
     private @Nullable Set<Identifier> allowedFluids = null;
     // beta.108 review fix: water tanks must accept ANY water-tagged fluid
     // (modded water included) — the stable FluidStorageHandler gated fills on
-    // FluidTags.WATER. An exact-id whitelist cannot express that.
+    // ModFluidIds.WATER_TAG. An exact-id whitelist cannot express that.
     private boolean waterTagFilter = false;
 
     // Fill-policy marker: instead of one fixed fill tank, the platform
@@ -47,7 +47,7 @@ public final class MachineFluidTank {
         this.allowedFluids = ids;
     }
 
-    /** Restrict this tank to the vanilla {@link net.minecraft.tags.FluidTags#WATER} tag. */
+    /** Restrict this tank to the datapack-extensible {@link ModFluidIds#WATER_TAG} tag. */
     public void setWaterTag() {
         this.waterTagFilter = true;
     }
@@ -57,6 +57,7 @@ public final class MachineFluidTank {
     }
 
     private void markChanged() {
+        version++;
         if (onChange != null) {
             onChange.accept(storedMb);
         }
@@ -72,6 +73,10 @@ public final class MachineFluidTank {
 
     public int getCapacityMb() {
         return capacityMb;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public int getSpaceMb() {
@@ -91,7 +96,7 @@ public final class MachineFluidTank {
                 var fluid = BuiltInRegistries.FLUID.getValueOrThrow(
                     ResourceKey.create(Registries.FLUID, fluidId));
                 // Fluid.is(TagKey) is deprecated — the registry holder is the supported check.
-                return BuiltInRegistries.FLUID.wrapAsHolder(fluid).is(FluidTags.WATER);
+                return BuiltInRegistries.FLUID.wrapAsHolder(fluid).is(ModFluidIds.WATER_TAG);
             } catch (Exception unknownFluid) {
                 // Unknown registry id (hostile mod, modpack noise): not water.
                 return false;
